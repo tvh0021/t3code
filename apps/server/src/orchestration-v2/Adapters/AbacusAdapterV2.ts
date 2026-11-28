@@ -1515,7 +1515,7 @@ export const makeAbacusAdapterV2 = Effect.fn("makeAbacusAdapterV2")(function (
           rollbackThread: (rollbackInput) =>
             Effect.sync(() => ({
               providerThread: rollbackInput.providerThread,
-                messages: [],
+              messages: [],
               runtimeRequests: [],
             })),
           forkThread: (forkInput) =>

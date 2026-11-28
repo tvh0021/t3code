@@ -77,7 +77,10 @@ ${t3CodeOrchestrationSections().join("\n\n")}
 export function t3OrchestrationSections(options?: T3OrchestrationOptions): ReadonlyArray<string> {
   return options?.subagent === true
     ? [...T3_CODE_CHILD_ORCHESTRATION_SECTIONS, ...readUserChildOrchestrationSections()]
-    : [...t3CodeOrchestrationSections(options?.nativeSubagents), ...readUserOrchestrationSections()];
+    : [
+        ...t3CodeOrchestrationSections(options?.nativeSubagents),
+        ...readUserOrchestrationSections(),
+      ];
 }
 
 export function t3OrchestrationInstructions(options?: T3OrchestrationOptions): string {

@@ -487,7 +487,8 @@ export const make = Effect.gen(function* () {
           ([filePath, entry]) =>
             entry.provider === provider &&
             entry.mtimeMs >= retentionCutoffMs &&
-            (entry.records.length + entry.tailRecords.length > 0 || entry.malformedRecords.length > 0) &&
+            (entry.records.length + entry.tailRecords.length > 0 ||
+              entry.malformedRecords.length > 0) &&
             isWithinDirectory(filePath, dir),
         );
       const volumeId =

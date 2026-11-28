@@ -107,7 +107,6 @@ describe("resolveTimelineMinimapHitStrip", () => {
     { gutter: -4, left: 0, width: 0 },
   ])("keeps the minimap inside a $gutter px gutter", ({ gutter, left, width }) => {
     expect(resolveTimelineMinimapHitStrip(gutter)).toEqual({ left, width });
-
   });
 });
 

@@ -6,6 +6,11 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.16.3 (2026-11-28)
+
+- Upstream sync: merged upstream 9ceb8bfbec (v0.1.14-nightly.20261128.5372)
+- New feature: removed per-task delegation attempt limits and allowed small nested fan-out in delegated children, delivering child rules to native Claude subagents via `SubagentStart`
+
 ### 0.16.2 (2026-11-21)
 
 - Upstream sync: merged upstream 1a9a858d45 (v0.1.12-nightly.20261121.5064)

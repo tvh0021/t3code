@@ -467,7 +467,6 @@ export interface AcpAdapterV2Flavor {
       result: EffectAcpSchema.PromptResponse,
       options?: { readonly retired?: boolean },
     ) => Effect.Effect<AcpPromptOutcomeFailure | "completed" | undefined>
-
   >;
   readonly requiresSignIn?: (cause: unknown) => boolean;
   /**

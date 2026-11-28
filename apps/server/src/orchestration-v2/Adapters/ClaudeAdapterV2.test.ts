@@ -1030,7 +1030,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
                 undefined,
                 { signal: new AbortController().signal },
               ),
-
             ),
           ),
         );
@@ -1116,7 +1115,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
     assert.include(childAppend, "## T3 Code child orchestration");
     assert.notInclude(childAppend, "## T3 Code orchestration");
     assert.deepEqual(child.disallowedTools, ["NotebookEdit", "AskUserQuestion"]);
-
   });
 });
 

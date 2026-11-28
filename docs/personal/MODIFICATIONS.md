@@ -137,7 +137,7 @@ and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
 
-- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): bumped `usageScanCache.ts`
+- 0.16.3: bumped `usageScanCache.ts`
   to v19 with a one-way fork-v18 -> v19 migration reader. Fork credit and
   timestamp columns stay at slots 12..16, upstream's `modelCalls` sits at slot
   17, legacy numeric `malformedRecords` counts convert to `[]` on load (while
@@ -244,7 +244,7 @@ an ended billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
-- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): upstream #43026 removed
+- 0.16.3: upstream #43026 removed
   direct `v1internal` Antigravity quota reads (`96423cb5e2`) due to Google
   account-flagging warnings. The fork retains `antigravityUsageLimits.ts` and
   its restored wiring (`AntigravityProvider`, `AntigravityDriver`,
@@ -299,7 +299,7 @@ prompts.
 
 **Decisions.**
 
-- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): adopted upstream's
+- 0.16.3: adopted upstream's
   retired-prompt lookup in `AntigravityTurnOutcome.ts`, dropping the fork's
   `doneOrErrorOnly` filter and custom stall wording, and adopted upstream #43087
   (always identify as `t3-code`, refuse `agy 1.5.0`).
@@ -456,7 +456,7 @@ things:
 
 **Decisions.**
 
-- Unreleased: replaced the blanket child-delegation ban in
+- 0.16.3: replaced the blanket child-delegation ban in
   `orchestrationInstructions.ts` with an anti-pass-through rule so delegated
   children can fan out independent parallel pieces or specialists/reviewers with
   small nested fan-out while still keeping `AskUserQuestion` / `ask_question`
@@ -503,7 +503,7 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
 
 **Decisions.**
 
-- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): upstream renamed
+- 0.16.3: upstream renamed
   `docs/operations/development.md` to `docs/operations/00_development.md`; the
   `T3CODE_PERSONAL_SIGNING_DIR` note lives outside the removed file.
 - 0.1.4: macOS tied folder grants to the executable hash, so each update asked
@@ -515,7 +515,7 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
 
 **Decisions.**
 
-- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): `AgentSessionScanner`
+- 0.16.3: `AgentSessionScanner`
   adopted upstream's startup-only symlink resolution, replacing the fork's
   per-operation managed-root resolution from 0.8.0.
 
