@@ -6765,6 +6765,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         const appliedSubagentOutcomes = new WeakSet<SDKMessage>();
         // A forked skill's frames arrive only after its task_notification; hold that until they are in.
         const forkedSkillToolUseIdsByTaskId = new Map<string, string>();
+        const forkedSkillTaskIds = new Set<string>();
         const heldForkedSkillNotifications = new Map<string, SDKMessage>();
         // The stream withholds a fork's frames until it ends, so its transcript is shown while it runs.
         // Frames whose uuid the transcript already showed are skipped when they arrive.
@@ -8812,6 +8813,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           function* (subagent: ActiveClaudeSubagent, nativeThreadId: string) {
             if (subagent.task.workflow !== undefined) return;
             const agentId = subagent.task.nativeTaskRef?.nativeId;
+            if (agentId !== undefined && agentId !== null && forkedSkillTaskIds.has(agentId))
+              return;
             if (
               agentId === undefined ||
               agentId === null ||
@@ -12755,6 +12758,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               });
               const forkedSkillToolUseId = claudeForkedSkillToolUseId(message);
               if (forkedSkillToolUseId !== undefined) {
+                forkedSkillTaskIds.add(message.task_id);
                 forkedSkillToolUseIdsByTaskId.set(message.task_id, forkedSkillToolUseId);
                 yield* Ref.update(sessionSubagentTaskIdsByToolUseId, (current) =>
                   new Map(current).set(forkedSkillToolUseId, message.task_id),

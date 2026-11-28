@@ -949,7 +949,7 @@ export const make = Effect.gen(function* () {
         files:
           source.files === null
             ? null
-            : source.files.map((file) => ({ ...file, malformedRecords: 0 })),
+            : source.files.map((file) => ({ ...file, malformedRecords: [] as readonly number[] })),
       })),
     ];
     return scanned;
@@ -1073,7 +1073,7 @@ export const make = Effect.gen(function* () {
       const retainedFiles: Array<{
         readonly path: string;
         readonly records: readonly CreditedUsageRecord[];
-        readonly malformedRecords: number;
+        readonly malformedRecords: readonly number[];
       }> = [...(files ?? [])];
       const livePaths = new Set(retainedFiles.map((file) => file.path));
       const isRetained = withinDir(dir);

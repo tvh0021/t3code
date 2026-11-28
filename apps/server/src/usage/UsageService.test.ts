@@ -3384,7 +3384,7 @@ describe("UsageService", () => {
             type: "token_count",
             info: {
               last_token_usage: { input_tokens: input, output_tokens: 1 },
-              total_token_usage: { input_tokens: total, output_tokens: total / 10 },
+              total_token_usage: { input_tokens: total, output_tokens: total === 10 ? 1 : 2 },
             },
           },
         });

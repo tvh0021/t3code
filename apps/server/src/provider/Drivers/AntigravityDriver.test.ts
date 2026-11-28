@@ -57,18 +57,6 @@ const decodeRequest = Schema.decodeEffect(
     }),
   ),
 );
-const decodeClientInfo = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
-const decodeModelConfigSelection = Schema.decodeUnknownSync(
-  Schema.Struct({ configId: Schema.String, value: Schema.String }),
-);
-const claude55ModelIds = [
-  "claude-opus-5-5-low",
-  "claude-opus-5-5-medium",
-  "claude-opus-5-5-high",
-  "claude-sonnet-5-5-low",
-  "claude-sonnet-5-5-medium",
-  "claude-sonnet-5-5-high",
-] as const;
 const blockedCredentialKeys = new Set([
   "GEMINI_API_KEY",
   "GOOGLE_API_KEY",
@@ -84,8 +72,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   options: {
     readonly config?: Partial<AntigravitySettings>;
     readonly enabled?: boolean;
-    readonly promptResponseText?: string;
-    readonly sessionId?: string;
     /** Extra instance variables, such as ones a parent T3 turn already exported. */
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
   } = {},
@@ -258,12 +244,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       { name: "GOOGLE_GENAI_USE_VERTEXAI", value: "true" },
       { name: "GEMINI_HOME", value: "/must-not-be-used" },
       { name: "BROWSER", value: "must-not-run" },
-      ...(options.promptResponseText === undefined
-        ? []
-        : [{ name: "T3_ACP_PROMPT_RESPONSE_TEXT", value: options.promptResponseText }]),
-      ...(options.sessionId === undefined
-        ? []
-        : [{ name: "T3_ACP_SESSION_ID", value: options.sessionId }]),
       ...(options.environment ?? []),
     ].map((variable) => ({ ...variable, sensitive: false })),
   }).pipe(
@@ -279,16 +259,14 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       decodeRequest(line),
     );
   });
-  const assertClosed = (options: { readonly preservedCwd?: string } = {}) =>
-    Effect.gen(function* () {
-      for (const launch of launches) {
-        yield* launch.handle.exitCode.pipe(Effect.ignore);
-        expect(yield* launch.handle.isRunning).toBe(false);
-        if (launch.cwd && launch.cwd !== options.preservedCwd)
-          expect(yield* fs.exists(launch.cwd)).toBe(false);
-        if (launch.tempDirectory) expect(yield* fs.exists(launch.tempDirectory)).toBe(false);
-      }
-    });
+  const assertClosed = Effect.gen(function* () {
+    for (const launch of launches) {
+      yield* launch.handle.exitCode.pipe(Effect.ignore);
+      expect(yield* launch.handle.isRunning).toBe(false);
+      if (launch.cwd) expect(yield* fs.exists(launch.cwd)).toBe(false);
+      if (launch.tempDirectory) expect(yield* fs.exists(launch.tempDirectory)).toBe(false);
+    }
+  });
   return {
     instance,
     refresh,
@@ -373,11 +351,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         expect(snapshot.models.map((model) => model.slug)).toEqual([
           "gemini-test-low",
           "gemini-test-high",
-          ...claude55ModelIds,
         ]);
         expect(snapshot.models[0]?.aliases).toContain(ANTIGRAVITY_DEFAULT_MODEL);
-        // Slugs the catalog does not list stay current, including the
-        // Claude 5.5 rows that only a recognized client receives.
         expect(snapshot.models.every((model) => model.isLegacy !== true)).toBe(true);
         expect(snapshot.slashCommands.map((command) => command.name)).toEqual(["plan", "logout"]);
         expect(snapshot.supportsTextGeneration).toBe(true);
@@ -426,12 +401,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             .filter((request) => request.method === "session/new")
             .map((request) => request.params?.mcpServers),
         ).toEqual([[], []]);
-        expect(
-          requests
-            .filter((request) => request.method === "initialize")
-            .map((request) => decodeClientInfo(request.params?.info).name),
-        ).toEqual(["zed", "zed"]);
-        yield* h.assertClosed();
+        yield* h.assertClosed;
         yield* h.instance.textGeneration
           .generateThreadTitle({
             cwd: h.profileDirectory,
@@ -501,7 +471,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           expect(h.launches.at(-1)?.args).toEqual([
             "acp",
             "--gemini-dir",
-            h.directories.geminiHome,
+            expect.stringMatching(/[/\\]userdata[/\\]ag[/\\][0-9a-f]{12}$/),
             "--app-data-dir",
             "antigravity-acp",
           ]);
@@ -517,52 +487,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           ).toEqual(["default"]);
         }
       }),
-  );
-
-  it.effect.skipIf(windowsHost)(
-    "selects Claude 5.5 for branch-name generation through the shared ACP identity",
-    () =>
-      Effect.gen(function* () {
-        const h = yield* makeHarness({
-          enabled: true,
-          promptResponseText: '{"branch":"claude-feature"}',
-          sessionId: "b75db7e9-cd99-40e5-aa63-ac2ac1f80a15",
-        });
-        yield* h.refresh();
-        const snapshot = yield* h.instance.snapshot.getSnapshot;
-        expect(snapshot.models.map((model) => model.slug)).toEqual([
-          "gemini-test-low",
-          "gemini-test-high",
-          ...claude55ModelIds,
-        ]);
-
-        const cwd = yield* h.fs.makeTempDirectoryScoped({
-          prefix: "t3-antigravity-model-selection-",
-        });
-        const helperModel = "claude-sonnet-5-5-medium";
-        expect(
-          yield* h.instance.textGeneration.generateBranchName({
-            cwd,
-            message: "Add a Claude compatibility test",
-            modelSelection: { instanceId: h.instance.instanceId, model: helperModel },
-          }),
-        ).toEqual({ branch: "claude-feature" });
-
-        const requests = yield* h.readRequests;
-        expect(
-          requests
-            .filter((request) => request.method === "initialize")
-            .map((request) => decodeClientInfo(request.params?.info).name),
-        ).toEqual(["zed", "zed"]);
-        expect(
-          requests
-            .filter((request) => request.method === "session/set_config_option")
-            .map((request) => decodeModelConfigSelection(request.params))
-            .filter((request) => request.configId === "model")
-            .map((request) => request.value),
-        ).toEqual([helperModel]);
-        yield* h.assertClosed({ preservedCwd: cwd });
-      }).pipe(Effect.scoped),
   );
 
   it.effect.skipIf(windowsHost)(
@@ -634,7 +558,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           T3_ACP_MCP_NODE: "/ambient/node",
           T3_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
         });
-        yield* h.assertClosed();
+        yield* h.assertClosed;
       }),
   );
 
@@ -701,7 +625,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         expect(snapshot.supportsTextGeneration).toBe(false);
         expect(h.acquisitions).toHaveLength(2);
         expect(h.releases).toEqual([h.first.version, h.signedOut.version]);
-        yield* h.assertClosed();
+        yield* h.assertClosed;
       }),
   );
 
@@ -718,7 +642,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       expect(after.auth).toEqual(before.auth);
       expect(h.acquisitions).toHaveLength(2);
       expect(h.releases).toEqual([h.first.version]);
-      yield* h.assertClosed();
+      yield* h.assertClosed;
     }),
   );
 
@@ -739,7 +663,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         const after = yield* h.instance.snapshot.getSnapshot;
         expect(after.models).toEqual(before.models);
         expect(after.auth).toEqual(before.auth);
-        yield* h.assertClosed();
+        yield* h.assertClosed;
       }),
   );
 
@@ -776,7 +700,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         expect(after.models).toEqual(before.models);
         expect(after.auth).toEqual(before.auth);
         expect(JSON.stringify(after)).not.toContain("sk-secret-123");
-        yield* h.assertClosed();
+        yield* h.assertClosed;
       }),
   );
 

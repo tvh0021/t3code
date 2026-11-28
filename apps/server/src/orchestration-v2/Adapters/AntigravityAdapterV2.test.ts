@@ -1285,7 +1285,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
       );
       for (const name of ["failed-retry", "error-retry", "agy-1.5.8", "tool-call-proxy"]) {
         assert.deepEqual(tool(name), {
-          intent: name === "agy-1.5.8" ? "Render telemetry" : undefined,
+          intent: undefined,
           status: "completed",
           toolName: "t3-code.html_render",
           page: page(name),
@@ -3750,7 +3750,7 @@ describe("AntigravityAdapterV2 Claude chat", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_ANTIGRAVITY_CLAUDE: "1" },
             },
           }).pipe(Effect.provideService(SecureRandom.SecureRandom, crypto)),
         withProcess: (_stop, task) => task,

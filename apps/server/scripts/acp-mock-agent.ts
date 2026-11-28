@@ -420,9 +420,10 @@ const antigravityThirdPartyModels = [
   { modelId: "claude-sonnet-5-5-medium", name: "Claude Sonnet 5.5 (Medium)" },
   { modelId: "claude-sonnet-5-5-high", name: "Claude Sonnet 5.5 (High)" },
 ] satisfies ReadonlyArray<AcpCompat.ModelInfo>;
-// Antigravity only offers third-party models to recognized clients.
 const antigravityAdvertisedModels = () =>
-  antigravityZedClient ? [...antigravityModels, ...antigravityThirdPartyModels] : antigravityModels;
+  antigravityZedClient || process.env.T3_ACP_ANTIGRAVITY_CLAUDE === "1"
+    ? [...antigravityModels, ...antigravityThirdPartyModels]
+    : antigravityModels;
 
 const availableModes: ReadonlyArray<AcpCompat.SessionMode> = antigravityProfile
   ? [
