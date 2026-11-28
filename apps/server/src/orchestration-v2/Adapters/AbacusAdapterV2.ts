@@ -1480,7 +1480,6 @@ export const makeAbacusAdapterV2 = Effect.fn("makeAbacusAdapterV2")(function (
         ): Effect.Effect<ProviderAdapter.ProviderAdapterV2ThreadSnapshot, never, never> =>
           Effect.sync(() => ({
             providerThread: readInput.providerThread,
-            providerTurns: [],
             messages: recordedTurns.flatMap((turn) =>
               turn.items.map((item, itemIdx) => ({
                 id: MessageId.make(`msg-hist-${turn.turnId}-${itemIdx}`),
@@ -1516,8 +1515,7 @@ export const makeAbacusAdapterV2 = Effect.fn("makeAbacusAdapterV2")(function (
           rollbackThread: (rollbackInput) =>
             Effect.sync(() => ({
               providerThread: rollbackInput.providerThread,
-              providerTurns: [],
-              messages: [],
+                messages: [],
               runtimeRequests: [],
             })),
           forkThread: (forkInput) =>

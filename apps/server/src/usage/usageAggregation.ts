@@ -98,6 +98,22 @@ export interface AggregateOptions {
   readonly billedDays?: ReadonlyMap<UsageProviderKind, ReadonlySet<string>>;
 }
 
+export function usageTimestampFilter(
+  options: Pick<
+    AggregateOptions,
+    "timeZone" | "sinceDay" | "untilDay" | "sinceTimeMs" | "untilTimeMs"
+  >,
+) {
+  const toDay = makeDayFormatter(options.timeZone);
+  return (timestampMs: number) => {
+    if (options.sinceTimeMs !== undefined && options.untilTimeMs !== undefined) {
+      return timestampMs >= options.sinceTimeMs && timestampMs < options.untilTimeMs;
+    }
+    const day = toDay(timestampMs);
+    return day >= options.sinceDay && day <= options.untilDay;
+  };
+}
+
 export function resolveModelAliases(
   aliases: Readonly<Record<string, string>>,
 ): ReadonlyMap<string, string> {
@@ -215,6 +231,9 @@ export function mergeUsageCopies(
     creditBalance = held.creditBalance ?? copy.creditBalance;
     creditBalanceTimestampMs = undefined;
   }
+  const heldModelCalls = held.modelCalls ?? 0;
+  const copyModelCalls = copy.modelCalls ?? 0;
+  const modelCalls = Math.max(heldModelCalls, copyModelCalls);
   if (
     b.uncachedInputTokens <= a.uncachedInputTokens &&
     b.cachedInputTokens <= a.cachedInputTokens &&
@@ -222,6 +241,7 @@ export function mergeUsageCopies(
     b.outputTokens <= a.outputTokens &&
     b.reasoningTokens <= a.reasoningTokens &&
     (copy.cacheCreation1hTokens ?? 0) <= (held.cacheCreation1hTokens ?? 0) &&
+    copyModelCalls <= heldModelCalls &&
     reportedCostUsd === held.reportedCostUsd &&
     credits === held.credits &&
     creditBalance === held.creditBalance &&
@@ -240,6 +260,7 @@ export function mergeUsageCopies(
     ...(credits !== undefined ? { credits } : {}),
     ...(creditBalance !== undefined ? { creditBalance } : {}),
     ...(creditBalanceTimestampMs !== undefined ? { creditBalanceTimestampMs } : {}),
+    ...(modelCalls > 1 ? { modelCalls } : {}),
     totals: {
       uncachedInputTokens: Math.max(a.uncachedInputTokens, b.uncachedInputTokens),
       cachedInputTokens: Math.max(a.cachedInputTokens, b.cachedInputTokens),
@@ -265,8 +286,13 @@ function smallestGrokCopy(
     held.reportedCostUsd === null || copy.reportedCostUsd === null
       ? (held.reportedCostUsd ?? copy.reportedCostUsd)
       : Math.min(held.reportedCostUsd, copy.reportedCostUsd);
+  const modelCalls =
+    held.modelCalls !== undefined && copy.modelCalls !== undefined
+      ? Math.min(held.modelCalls, copy.modelCalls)
+      : (held.modelCalls ?? copy.modelCalls);
   return {
     ...held,
+    ...(modelCalls !== undefined && modelCalls > 1 ? { modelCalls } : {}),
     totals: {
       uncachedInputTokens: Math.min(a.uncachedInputTokens, b.uncachedInputTokens),
       cachedInputTokens: Math.min(a.cachedInputTokens, b.cachedInputTokens),

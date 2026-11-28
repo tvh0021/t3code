@@ -6,7 +6,7 @@ import { CLAUDE_SYNTHETIC_MODEL } from "../provider/Drivers/claudeUsage.ts";
 import { type CreditedUsageRecord as UsageRecord, mergeUsageCopies } from "./usageAggregation.ts";
 import { GUARD_LENGTH, type TranscriptParsePosition } from "./usageTranscriptReader.ts";
 
-const USAGE_SCAN_CACHE_VERSION = 18 as const;
+const USAGE_SCAN_CACHE_VERSION = 19 as const;
 const SPEED_COMPATIBLE_SINCE_VERSION = 4;
 
 /**
@@ -14,8 +14,9 @@ const SPEED_COMPATIBLE_SINCE_VERSION = 4;
  * replace it, dropping saved usage for deleted transcripts. Separate files keep
  * the newer one; older files are removed once it is saved.
  */
-export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v18.json";
+export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v19.json";
 export const LEGACY_SCAN_CACHE_FILE_NAMES = [
+  "usage-scan-cache-v18.json",
   "usage-scan-cache-v17.json",
   "usage-scan-cache-v16.json",
   "usage-scan-cache-v15.json",
@@ -41,8 +42,8 @@ export interface CachedFile {
   readonly records: readonly UsageRecord[];
   /** Unterminated tail records stay separate because incremental parsing rereads them. */
   readonly tailRecords: readonly UsageRecord[];
-  /** Whole-file count, including diagnostics from the tentative tail. */
-  readonly malformedRecords: number;
+  /** Whole-file timestamps, including diagnostics from the tentative tail. */
+  readonly malformedRecords: readonly number[];
   readonly position: TranscriptParsePosition;
 }
 
@@ -66,6 +67,7 @@ type SerializedRecord = readonly [
   creditBalance?: number | null,
   cacheCreation1hTokens?: number,
   creditBalanceTimestampMs?: number | null,
+  modelCalls?: number,
 ];
 
 interface SerializedFile {
@@ -75,6 +77,7 @@ interface SerializedFile {
   readonly r: readonly SerializedRecord[];
   readonly t: readonly SerializedRecord[];
   readonly mr: number;
+  readonly mt?: readonly number[];
   readonly o: number;
   readonly gl: number;
   readonly gh: number;
@@ -124,30 +127,39 @@ function serializeFile(entry: CachedFile, tables: InternTables): SerializedFile 
     record.rateModel === undefined
       ? null
       : intern(tables.models, tables.modelIndex, record.rateModel),
-    ...(record.creditBalanceTimestampMs !== undefined
+    ...(record.modelCalls !== undefined && record.modelCalls > 1
       ? ([
           record.unresolvedServiceTierTurnId ?? null,
           record.credits ?? null,
           record.creditBalance ?? null,
           record.cacheCreation1hTokens ?? 0,
-          record.creditBalanceTimestampMs,
+          record.creditBalanceTimestampMs ?? null,
+          record.modelCalls,
         ] as const)
-      : record.cacheCreation1hTokens !== undefined
+      : record.creditBalanceTimestampMs !== undefined
         ? ([
             record.unresolvedServiceTierTurnId ?? null,
             record.credits ?? null,
             record.creditBalance ?? null,
-            record.cacheCreation1hTokens,
+            record.cacheCreation1hTokens ?? 0,
+            record.creditBalanceTimestampMs,
           ] as const)
-        : record.credits != null || record.creditBalance != null
+        : record.cacheCreation1hTokens !== undefined
           ? ([
               record.unresolvedServiceTierTurnId ?? null,
               record.credits ?? null,
               record.creditBalance ?? null,
+              record.cacheCreation1hTokens,
             ] as const)
-          : record.unresolvedServiceTierTurnId !== undefined
-            ? ([record.unresolvedServiceTierTurnId] as const)
-            : ([] as const)),
+          : record.credits != null || record.creditBalance != null
+            ? ([
+                record.unresolvedServiceTierTurnId ?? null,
+                record.credits ?? null,
+                record.creditBalance ?? null,
+              ] as const)
+            : record.unresolvedServiceTierTurnId !== undefined
+              ? ([record.unresolvedServiceTierTurnId] as const)
+              : ([] as const)),
   ];
   return {
     s: entry.size,
@@ -155,7 +167,8 @@ function serializeFile(entry: CachedFile, tables: InternTables): SerializedFile 
     p: entry.provider,
     r: entry.records.map(serializeRecord),
     t: entry.tailRecords.map(serializeRecord),
-    mr: entry.malformedRecords,
+    mr: entry.malformedRecords.length,
+    ...(entry.malformedRecords.length === 0 ? {} : { mt: entry.malformedRecords }),
     o: entry.position.resumeOffset,
     gl: entry.position.guardLength,
     gh: entry.position.guardHash,
@@ -242,10 +255,11 @@ export function decodeScanCache(
         slot14,
         slot15,
         slot16,
+        slot17,
       ] = row as SerializedRecord;
       // Fork v6 stored [credits, creditBalance] at 12..13; v7+ stores unresolvedServiceTierTurnId at 12,
-      // [credits, creditBalance] at 13..14, and v18+ stores cacheCreation1hTokens at 15 (upstream v13..v17 used 13)
-      // and creditBalanceTimestampMs at 16.
+      // [credits, creditBalance] at 13..14, v18+ stores cacheCreation1hTokens at 15 (upstream v13..v17 used 13)
+      // and creditBalanceTimestampMs at 16, and v19+ stores modelCalls at 17.
       const unresolvedServiceTierTurnId = version >= 7 ? slot12 : undefined;
       const isUpstreamV13ToV17 = version >= 13 && version <= 17 && row.length === 14;
       const credits = version === 6 ? slot12 : isUpstreamV13ToV17 ? undefined : slot13;
@@ -253,6 +267,7 @@ export function decodeScanCache(
       const rawCacheCreation1h = isUpstreamV13ToV17 ? slot13 : slot15;
       const cacheCreation1h = rawCacheCreation1h === undefined ? 0 : rawCacheCreation1h;
       const creditBalanceTimestampMs = version >= 18 ? slot16 : undefined;
+      const modelCalls = version >= 19 ? (slot17 ?? 1) : 1;
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
 
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -267,6 +282,9 @@ export function decodeScanCache(
         (creditBalanceTimestampMs != null &&
           (typeof creditBalanceTimestampMs !== "number" ||
             !Number.isFinite(creditBalanceTimestampMs))) ||
+        typeof modelCalls !== "number" ||
+        !Number.isFinite(modelCalls) ||
+        modelCalls < 0 ||
         (rateModelIndex != null && rateModel === undefined) ||
         !Number.isFinite(uncached) ||
         !Number.isFinite(cached) ||
@@ -282,6 +300,7 @@ export function decodeScanCache(
       // parser cannot remove their previously saved local placeholders.
       if (provider === "claude" && model === CLAUDE_SYNTHETIC_MODEL) continue;
 
+      const calls = Math.trunc(modelCalls);
       records.push({
         provider,
         timestampMs,
@@ -298,6 +317,7 @@ export function decodeScanCache(
         ...(cacheCreation1h > 0 ? { cacheCreation1hTokens: cacheCreation1h } : {}),
         reportedCostUsd: typeof reportedCostUsd === "number" ? reportedCostUsd : null,
         speed,
+        ...(calls > 1 ? { modelCalls: calls } : {}),
         ...(version >= 7 && typeof unresolvedServiceTierTurnId === "string"
           ? { unresolvedServiceTierTurnId }
           : {}),
@@ -329,8 +349,18 @@ export function decodeScanCache(
     const format = formats.get(entry.p);
     if (format === undefined) continue;
     if (!isRecordArray(entry.r) || !isRecordArray(entry.t)) continue;
-    const malformedRecords = entry.mr === undefined ? 0 : entry.mr;
-    if (!Number.isSafeInteger(malformedRecords) || malformedRecords < 0) continue;
+    const malformedCount = entry.mr === undefined ? 0 : entry.mr;
+    if (!Number.isSafeInteger(malformedCount) || malformedCount < 0) continue;
+    const malformedRecords = entry.mt ?? (malformedCount === 0 ? [] : undefined);
+    if (
+      malformedRecords !== undefined &&
+      (!Array.isArray(malformedRecords) ||
+        malformedRecords.length !== malformedCount ||
+        !malformedRecords.every(Number.isFinite))
+    )
+      continue;
+    // A count saved without dates cannot be limited to a window, so the file re-parses whole.
+    const undated = malformedRecords === undefined;
     // Position fields feed byte offsets and a Buffer allocation in the reader,
     // so anything outside their real ranges must reject the entry: a bogus
     // guard length would otherwise fail every parse of the file, silently
@@ -363,31 +393,31 @@ export function decodeScanCache(
           (record) =>
             record.creditBalance !== undefined && record.creditBalanceTimestampMs === undefined,
         ));
-    // Keep deleted rollouts, but re-parse incompatible reducer state or undated Codex credit balances.
-    // v13 adds Claude 1-hour cache writes; v14 uses Codex request ledgers; v17 keys Grok turns by time.
-    // v15 and v18 repair skipped Codex requests; clean dated v14+ entries stay served while unchanged.
+    // Keep deleted rollouts, but re-parse incompatible reducer state or undated Codex credit balances:
+    // v13 1h cache writes, v14 Codex ledgers, v15/v18 skipped Codex requests,
+    // v17 time-keyed Grok turns, v19 Grok modelCalls for per-call context tiers.
     const legacy =
       hasUndatedCodexCreditBalance ||
       (provider === "claude" && version < 13) ||
-      (provider === "grok" && version < 17) ||
+      (provider === "grok" && version < 19) ||
       (format.state !== undefined &&
         (version < 6 ||
-          (provider === "codex" && (version < 14 || (version < 18 && malformedRecords > 0)))));
+          (provider === "codex" && (version < 14 || (version < 18 && malformedCount > 0)))));
     // A corrupt state disqualifies the entry: resuming with it would attach
     // appended usage to the wrong model or replay fork-copied history.
     if (!legacy && !isValidState.get(provider)?.(entry.cs)) continue;
     // Before v16 a Codex baseline can lack the time of its latest move, or carry an older one,
     // and that time keeps a re-emitted older snapshot from billing twice. A grown file re-parses
     // whole instead of resuming.
-    const resumable = !legacy && !(provider === "codex" && version < 16);
+    const resumable = !legacy && !undated && !(provider === "codex" && version < 16);
 
     cache.set(path, {
-      size: legacy ? -1 : entry.s,
+      size: legacy || undated ? -1 : entry.s,
       mtimeMs: entry.m,
       provider,
       records,
       tailRecords,
-      malformedRecords,
+      malformedRecords: malformedRecords ?? [],
       position: resumable
         ? {
             resumeOffset: entry.o,

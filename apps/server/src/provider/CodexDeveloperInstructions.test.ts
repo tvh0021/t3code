@@ -6,7 +6,7 @@ import * as NodePath from "node:path";
 
 import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
-  T3_CODE_ORCHESTRATION_SECTIONS,
+  t3CodeOrchestrationSections,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { USER_ORCHESTRATION_INSTRUCTIONS_ENV } from "@t3tools/provider-core/server/userOrchestrationInstructions";
 import { afterAll, beforeAll, describe, it } from "vite-plus/test";
@@ -119,7 +119,7 @@ describe("buildCodexAdditionalContext with user orchestration rules", () => {
         .sort()
         .map((key) => context[key]!.value);
 
-      NodeAssert.ok(sections.length > T3_CODE_ORCHESTRATION_SECTIONS.length + 1);
+      NodeAssert.ok(sections.length > t3CodeOrchestrationSections().length + 1);
       NodeAssert.match(sections.join("\n\n"), /## User orchestration rules/);
       for (const value of sections) {
         NodeAssert.ok(Buffer.byteLength(value, "utf8") <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);

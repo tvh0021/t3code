@@ -368,8 +368,10 @@ function ratesAt(
   speed: UsageSpeed,
   totals: UsageTokenTotals,
   timestampMs?: number,
+  modelCalls?: number,
 ): TokenRates {
-  const prompt = promptTokens(totals);
+  // Tiers apply per request; a multi-call turn sums its calls, so compare the average.
+  const prompt = promptTokens(totals) / Math.max(1, modelCalls ?? 1);
   const base = speedRatesAt(rate, timestampMs);
   const matchedTier = rate.contextTiers.find((tier) => prompt > tier.thresholdTokens);
   const tier = matchedTier === undefined ? undefined : speedRatesAt(matchedTier.rate, timestampMs);
@@ -571,7 +573,13 @@ function findOverride(overrides: RateTable | undefined, model: string): ModelRat
 
 export type PricedRecord = Pick<
   UsageRecord,
-  "model" | "rateModel" | "totals" | "cacheCreation1hTokens" | "speed" | "reportedCostUsd"
+  | "model"
+  | "rateModel"
+  | "totals"
+  | "cacheCreation1hTokens"
+  | "speed"
+  | "modelCalls"
+  | "reportedCostUsd"
 > & {
   readonly timestampMs?: number;
 };
@@ -628,7 +636,10 @@ export function priceUsage(
     return reported === null ? unsplit(0, "unpriced") : unsplit(reported, "providerReported");
   }
 
-  const listCost = costByCategory(record, ratesAt(rate, record.speed, totals, record.timestampMs));
+  const listCost = costByCategory(
+    record,
+    ratesAt(rate, record.speed, totals, record.timestampMs, record.modelCalls),
+  );
   const listCostUsd = sumCategories(listCost);
   if (reported !== null && listCostUsd <= 0) return unsplit(reported, "providerReported");
   const premiumUsd =
@@ -636,7 +647,10 @@ export function priceUsage(
       ? 0
       : listCostUsd -
         sumCategories(
-          costByCategory(record, ratesAt(rate, "standard", totals, record.timestampMs)),
+          costByCategory(
+            record,
+            ratesAt(rate, "standard", totals, record.timestampMs, record.modelCalls),
+          ),
         );
   const scale = reported === null ? 1 : reported / listCostUsd;
   return {
@@ -659,6 +673,6 @@ export function cacheSavingsUsd(
 ): number {
   const rate = findOverride(overrides, record.model) ?? recordRate(table, record);
   if (rate === null) return 0;
-  const rates = ratesAt(rate, record.speed, record.totals, record.timestampMs);
+  const rates = ratesAt(rate, record.speed, record.totals, record.timestampMs, record.modelCalls);
   return record.totals.cachedInputTokens * (rates.inputCostPerToken - rates.cacheReadCostPerToken);
 }

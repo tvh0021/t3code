@@ -7,7 +7,7 @@ import { assert, describe, it } from "@effect/vitest";
 
 import {
   T3_CODE_CHILD_ORCHESTRATION_SECTIONS,
-  T3_CODE_ORCHESTRATION_SECTIONS,
+  t3CodeOrchestrationSections,
   t3OrchestrationPrompt,
   t3OrchestrationSections,
   t3OrchestrationSystemPrompt,
@@ -67,7 +67,7 @@ describe("user orchestration instructions", () => {
     const path = NodePath.join(dir, "ORCHESTRATION.md");
     process.env[USER_ORCHESTRATION_INSTRUCTIONS_ENV] = path;
     try {
-      assert.deepEqual(t3OrchestrationSections(), T3_CODE_ORCHESTRATION_SECTIONS);
+      assert.deepEqual(t3OrchestrationSections(), t3CodeOrchestrationSections());
 
       NodeFS.writeFileSync(path, "Delegate research to Opus.");
       assert.include(t3OrchestrationSystemPrompt(true, false), "## User orchestration rules");

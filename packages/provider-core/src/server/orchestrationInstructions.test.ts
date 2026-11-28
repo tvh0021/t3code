@@ -5,7 +5,7 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
-  T3_CODE_ORCHESTRATION_SECTIONS,
+  t3CodeOrchestrationSections,
   isDelegatedSubagentTurn,
   t3AcpPromptWithInstructions,
   t3OrchestrationPrompt,
@@ -38,7 +38,7 @@ describe("T3 device instructions", () => {
     // agent-device's DEVICE_IN_USE advice is to rerun with the owner's --session or close it first.
     assert.include(
       T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
-      "follow its advice once, but never reuse or close another session; if it still fails,",
+      "follow its advice once, but never reuse or close another session unless the user explicitly asked; if it still fails,",
     );
   });
 
@@ -99,6 +99,13 @@ describe("T3 device instructions", () => {
       "Again.",
     );
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## T3 Code devices");
+    const withProxy = t3AcpPromptWithInstructions({
+      prompt: "Render a chart.",
+      state: { ...state, toolExposure: "deferred-proxy" },
+    });
+    assert.include(withProxy, "including `delegate_task`");
+    assert.include(withProxy, "tool_call({ name, arguments })");
+    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 
   it("distinguishes delegated subagent turns from direct user follow-ups and omits ACP fallback when gated", () => {
@@ -148,7 +155,7 @@ describe("T3 device instructions", () => {
     assert.notInclude(followUp, "Start no subagents unless");
 
     for (const section of [
-      ...T3_CODE_ORCHESTRATION_SECTIONS,
+      ...t3CodeOrchestrationSections(),
       ...T3_CODE_CHILD_ORCHESTRATION_SECTIONS,
     ]) {
       assert.isAtMost(Buffer.byteLength(section, "utf8"), 4_000);
