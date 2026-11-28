@@ -137,6 +137,12 @@ and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
 
+- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): bumped `usageScanCache.ts`
+  to v19 with a one-way fork-v18 -> v19 migration reader. Fork credit and
+  timestamp columns stay at slots 12..16, upstream's `modelCalls` sits at slot
+  17, legacy numeric `malformedRecords` counts convert to `[]` on load (while
+  newly scanned files keep upstream's dated `mt` array), and pre-v19 Grok
+  entries re-parse for per-call context tiers.
 - 0.16.2: adopted upstream's `usageHistoryRetentionDays` setting and
   scan-cache pruning (`pruneScanCache`, `retentionCutoffMs`) in
   `UsageService.ts` while keeping the fork's `"unlimited"` default in
@@ -238,6 +244,13 @@ an ended billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
+- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): upstream #43026 removed
+  direct `v1internal` Antigravity quota reads (`96423cb5e2`) due to Google
+  account-flagging warnings. The fork retains `antigravityUsageLimits.ts` and
+  its restored wiring (`AntigravityProvider`, `AntigravityDriver`,
+  `cliproxyApi`, `UsageLimitSources`, `usageLimits.ts`,
+  `ThreadDetailsUsage.logic.ts`, `@napi-rs/keyring`) as fork-owned for now;
+  track upstream for official ACP/CLI quota support on future syncs.
 - 0.4.0: the fork adopted upstream's Antigravity quota probe and its shared
   Claude & GPT bucket instead of keeping its own converter.
 - 0.7.3 (AG-QUOTA-002): Google's daily quota endpoint omits both
@@ -265,8 +278,8 @@ an ended billing period by calendar months and rereads spend once.
 
 ## Antigravity
 
-**Now.** Antigravity runs over ACP with the Zed client identity on runtimes before
-1.5.1 and the `t3-code` identity on newer runtimes. Accounts can offer Claude
+**Now.** Antigravity always runs over ACP with the `t3-code` client identity
+and refuses `agy 1.5.0` (upstream #43087). Accounts can offer Claude
 Opus 5.5 and Sonnet 5.5 at low, medium, and high effort next to Gemini.
 Built-in seeds fill the picker until live discovery answers.
 Native task results appear in the work trace without ending the prompt. ACP
@@ -275,7 +288,7 @@ Work rows can lead with a per-step description, but current runtimes never send
 one (see Decisions). A turn that sends
 nothing for 15 minutes ends with the last native error, when there is one.
 Upstream's native background-work continuation resumes backgrounded commands
-(while the fork keeps the `stalled` conversation-DB lookup). Upstream's
+and uses upstream's retired-prompt lookup in `AntigravityTurnOutcome.ts`. Upstream's
 `linkAntigravityUserConfig` links `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md`,
 and `~/.gemini/config/skills.json` into the profile (it does not link
 `~/.gemini/config/AGENTS.md`). Conversational sessions
@@ -286,6 +299,10 @@ prompts.
 
 **Decisions.**
 
+- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): adopted upstream's
+  retired-prompt lookup in `AntigravityTurnOutcome.ts`, dropping the fork's
+  `doneOrErrorOnly` filter and custom stall wording, and adopted upstream #43087
+  (always identify as `t3-code`, refuse `agy 1.5.0`).
 - 0.16.2: dropped the fork's `<user_rules>` /
   `~/.gemini/config/AGENTS.md` prompt injection (`AntigravityDriver.ts`,
   `readAntigravityUserRules`, `withAntigravityUserRules`) in favor of
@@ -486,6 +503,9 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
 
 **Decisions.**
 
+- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): upstream renamed
+  `docs/operations/development.md` to `docs/operations/00_development.md`; the
+  `T3CODE_PERSONAL_SIGNING_DIR` note lives outside the removed file.
 - 0.1.4: macOS tied folder grants to the executable hash, so each update asked
   for Documents access again. A stable signing identity keeps the grants.
 - 0.1.4: launch no longer shows Keychain dialogs for old or locked credentials.
@@ -495,10 +515,9 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
 
 **Decisions.**
 
-- 0.8.0: `AgentSessionScanner` compared resolved session paths with unresolved
-  managed roots, so symlinked T3 directories could appear as import candidates.
-  Resolve managed roots for each scan and import, including directories created
-  after startup.
+- 2026-11-28 sync (`v0.1.14-nightly.20261128.5372`): `AgentSessionScanner`
+  adopted upstream's startup-only symlink resolution, replacing the fork's
+  per-operation managed-root resolution from 0.8.0.
 
 Run the `blast-radius` skill before merging (see `AGENTS.md`). Then:
 
