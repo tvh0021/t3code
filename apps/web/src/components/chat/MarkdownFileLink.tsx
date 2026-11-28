@@ -299,7 +299,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         return;
       }
       if (clicked === "open-in-browser") {
-        handleOpenInBrowser(isHtmlFile(iconPath) && onOpenInSystemBrowser !== undefined);
+        handleOpenInBrowser();
         return;
       }
       if (clicked === "reveal") {
@@ -381,7 +381,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           return;
         }
         if (useBrowserPrimaryAction) {
-          handleOpenInBrowser();
+          handleOpenInBrowser(isHtmlFile(iconPath) && onOpenInSystemBrowser !== undefined);
           return;
         }
         handleOpenInFilePreview();
