@@ -423,7 +423,7 @@ function AboutVersionSection() {
                 aria-label={gt("Update track")}
                 disabled={
                   // Personal fork: the desktop update policy is always off in this build.
-                  updateState?.enabled === false || switchChannel !== null || updateRun !== null
+                  updateState?.enabled !== true || switchChannel !== null || updateRun !== null
                 }
               >
                 <SelectValue>{channelSwitchLabel(selectedUpdateChannel, messages)}</SelectValue>
