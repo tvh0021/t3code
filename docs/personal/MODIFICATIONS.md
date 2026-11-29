@@ -511,6 +511,42 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
 - 0.1.4: launch no longer shows Keychain dialogs for old or locked credentials.
   Encryption stays on; explicit cookie imports can still ask.
 
+## Privacy hardening
+
+**Now.** Nothing in this build reports usage to, or takes control from, Ping or
+T3 infrastructure. Each capability is turned off at one seam, and its UI entry
+points are hidden. Settings, env vars, and managed policies cannot turn a seam
+back on. LAN, Tailscale, and linked environments over those routes still work.
+
+| Capability           | Seam                                                                                                                                                                         | Effect                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product analytics    | `AnalyticsService.layer` (`apps/server/src/telemetry/AnalyticsService.ts`)                                                                                                   | Records nothing. There is no default ingest key or host. Telemetry notices say no data is sent (`managedTelemetryOffMessage`).                                     |
+| Relay OTLP tracing   | `layer` in `packages/shared/src/relayTracing.ts` (`relayExportRemoved`)                                                                                                      | Always yields no tracer, so relay spans never leave the machine.                                                                                                   |
+| Mobile crash reports | `crashReportingAvailable` (`apps/mobile/src/features/observability/observe.ts`)                                                                                              | Always false. The setting is hidden and dispatching stays off.                                                                                                     |
+| T3 Connect           | `allowsConnect` (`apps/server/src/policy/managedLimits.ts`)                                                                                                                  | Always false. Covers linking, mint-credential, the managed tunnel, guest links, and the hosted MCP OAuth approval. `refuseConnect` explains the removal.           |
+| Connect UI and CLI   | `hasCloudPublicConfig` on the server and `resolveCloudPublicConfig` on the web (`cloud/publicConfig.ts` in each)                                                             | The Clerk shell, sign-in, onboarding, and settings rows never render. `t3 connect` and `t3 up --connect` refuse with a message.                                    |
+| Model manifest       | `ModelManifest.layer` (`apps/server/src/provider/ModelManifest.ts`)                                                                                                          | Bundled copy only, no GitHub fetch. Provider CLI version checks are unchanged.                                                                                     |
+| Server self-update   | `managedUpdateRefusal` (`apps/server/src/policy/managedUpdates.ts`), `resolveServerSelfUpdateCapability` (`cloud/selfUpdate.ts`), `NpmRelease.layer` (`cloud/npmRelease.ts`) | Refused as if `updates.mode` were `off`. Self-update is never offered, and npm release lookups are never made.                                                     |
+| Desktop updater      | `DesktopUpdatePolicy.layer` (`apps/desktop/src/updates/DesktopUpdatePolicy.ts`)                                                                                              | Policy mode is always `off`, so the UI shows updates as disabled.                                                                                                  |
+| Inbound webhooks     | `inboundWebhooksRemoved` (`apps/server/src/scheduledTasks/webhookRoute.ts`)                                                                                                  | Every delivery gets a 403 before the body is read. The settings form and the `schedule_task` description no longer offer webhooks. Time-based tasks are unchanged. |
+| Preview tunnel       | `enablePreviewTunnel` default (`packages/contracts/src/settings.ts`)                                                                                                         | Off by default. It can still be turned on.                                                                                                                         |
+
+**Decisions.**
+
+- Unreleased: each seam is a fork helper or layer swap that wraps upstream
+  code, not a deletion. Weekly merges keep applying upstream changes to the
+  wrapped code, so conflicts stay small.
+- Unreleased: the `schedule_task` schema still accepts `{type:'webhook'}`, so
+  upstream contracts and stored tasks stay valid. Such tasks are inert because
+  the route refuses every delivery. Existing webhook tasks keep the form
+  option so they can switch to a time-based schedule.
+- Unreleased: `ManagedPolicy.deniedBy` is unchanged. Hard-off there broke
+  upstream scheduled-task and analytics tests, while the route seam gives the
+  same guarantee.
+- Unreleased: the Clerk key and the desktop Clerk bridge still compile in but
+  are never used. A linked environment paired through T3 Connect stops working;
+  pair it over LAN or Tailscale instead.
+
 ## Upstream sync
 
 **Decisions.**
@@ -533,6 +569,11 @@ Run the `blast-radius` skill before merging (see `AGENTS.md`). Then:
   seam.
 - Upstream lint rules apply to fork code. Run targeted lint on every fork file
   the merge touches, not only the conflicted ones.
+- Keep the [privacy seams](#privacy-hardening) when upstream edits those
+  files. Suites that cover only removed behavior are excluded in
+  `apps/server/vite.config.ts` and `apps/web/vite.config.ts` instead of being
+  deleted. Check that new upstream Connect, telemetry, or update paths still
+  route through a seam.
 - Official rates outrank LiteLLM, so an upstream Usage test that sets a custom
   rate on an officially priced model fails. Change the test's model; don't
   weaken the rule.
