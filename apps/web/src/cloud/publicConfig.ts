@@ -42,7 +42,23 @@ function normalizeSecureUrl(value: string): string | null {
   }
 }
 
+/**
+ * Personal fork (privacy): T3 Connect, Clerk sign-in, and relay tracing are removed, so the client
+ * reads no cloud configuration even when the build carries it. Every Connect entry point keys off
+ * this through `hasCloudPublicConfig`.
+ */
 export function resolveCloudPublicConfig(): CloudPublicConfig {
+  return removedCloudPublicConfig(buildCloudPublicConfig());
+}
+
+const removedCloudPublicConfig = (_built: CloudPublicConfig): CloudPublicConfig => ({
+  clerkPublishableKey: null,
+  clerkJwtTemplate: null,
+  relayUrl: null,
+  relayTracing: { tracesUrl: null, tracesDataset: null, tracesToken: null },
+});
+
+function buildCloudPublicConfig(): CloudPublicConfig {
   return {
     clerkPublishableKey: trimNonEmpty(
       import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined,

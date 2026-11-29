@@ -25,6 +25,20 @@ export function managedUpdateRefusal(
   document: ManagedPolicyDocument | undefined,
   targetChannel?: CliReleaseChannel,
 ): string | undefined {
+  // Personal fork: upstream releases would replace this build, so every update is refused.
+  return forkUpdatesRefusal(upstreamUpdateRefusal(document, targetChannel));
+}
+
+export const FORK_UPDATES_REMOVED_MESSAGE =
+  "Updates from upstream T3 Code are turned off in this personal build. Rebuild from the fork to update.";
+
+const forkUpdatesRefusal = (_upstream: string | undefined): string | undefined =>
+  FORK_UPDATES_REMOVED_MESSAGE;
+
+function upstreamUpdateRefusal(
+  document: ManagedPolicyDocument | undefined,
+  targetChannel?: CliReleaseChannel,
+): string | undefined {
   const updates = document?.limits?.updates;
   if (document === undefined || updates === undefined) return undefined;
   if (updates.mode === "off") return managedUpdatesMessage(document.organization);

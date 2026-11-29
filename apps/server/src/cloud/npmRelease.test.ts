@@ -13,6 +13,7 @@ import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { FORK_UPDATES_REMOVED_MESSAGE, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as NpmRelease from "./npmRelease.ts";
 
@@ -195,4 +196,22 @@ it.effect.each(["--registry=https://example.com", "../other", "other-package@lat
       const service = yield* makeService(() => Effect.die("invalid specs must not spawn npm"));
       expect(Result.isFailure(yield* service.get({ spec }).pipe(Effect.result))).toBe(true);
     }),
+);
+
+it.effect("the live layer never looks up releases, and every update is refused", () =>
+  Effect.gen(function* () {
+    const service = yield* Effect.service(NpmRelease.NpmRelease).pipe(
+      Effect.provide(NpmRelease.layer),
+    );
+    const error = yield* Effect.flip(service.get({ spec: "latest" }));
+    expect(error).toBeInstanceOf(ServerNpmReleaseError);
+    expect(error.reason).toBe(FORK_UPDATES_REMOVED_MESSAGE);
+    const allowsUpdates = {
+      schemaVersion: 1 as const,
+      organization: "Example Corp",
+      limits: { updates: { mode: "auto" as const, allowNightly: true } },
+    };
+    expect(managedUpdateRefusal(undefined)).toBe(FORK_UPDATES_REMOVED_MESSAGE);
+    expect(managedUpdateRefusal(allowsUpdates, "nightly")).toBe(FORK_UPDATES_REMOVED_MESSAGE);
+  }),
 );

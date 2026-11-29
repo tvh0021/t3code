@@ -288,7 +288,9 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(ModelManifest, make);
+// Personal fork (privacy): the server never fetches upstream's manifest from GitHub; catalogs come
+// from the bundled copy. Provider CLI version checks are separate and unaffected.
+export const layer = layerBundledOnly;
 
 export const layerTest = Layer.suspend(() =>
   layerModelCatalog.pipe(Layer.provideMerge(layerBundledOnly)),

@@ -132,6 +132,13 @@ describe("storage cleanup settings", () => {
   });
 });
 
+describe("ServerSettings preview tunnel", () => {
+  it("is off by default but can still be turned on", () => {
+    expect(decodeServerSettings({}).enablePreviewTunnel).toBe(false);
+    expect(decodeServerSettings({ enablePreviewTunnel: true }).enablePreviewTunnel).toBe(true);
+  });
+});
+
 describe("ClientSettings terminal close confirmation", () => {
   it("keeps confirmation enabled for settings without a saved preference", () => {
     expect(decodeClientSettings({}).confirmTerminalClose).toBe(true);

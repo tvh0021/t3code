@@ -84,7 +84,12 @@ const unitTestProject = {
   test: {
     name: "unit",
     include: ["src/**/*.test.{ts,tsx}"],
-    exclude: ["src/**/*.browser.test.{ts,tsx}"],
+    exclude: [
+      "src/**/*.browser.test.{ts,tsx}",
+      // Personal fork: T3 Connect sign-in and linking are removed by the privacy seams.
+      "src/cloud/connectCliAuth.test.ts",
+      "src/cloud/linkEnvironment.test.ts",
+    ],
     hookTimeout: 15_000,
     testTimeout: 15_000,
     setupFiles: [

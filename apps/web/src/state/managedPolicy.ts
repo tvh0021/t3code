@@ -44,7 +44,8 @@ export function managedTelemetryOffMessage(
           organization: policy.organization,
         }),
       )
-    : undefined;
+    : // Personal fork: product analytics are removed, so the notices never claim collection.
+      resolve(msg("This personal build sends no product usage data."));
 }
 
 export interface ManagedInstanceLocks {

@@ -163,11 +163,17 @@ function gatedTracer(delegate: Tracer.Tracer, isEnabled: () => boolean): Tracer.
   });
 }
 
+/** Personal fork (privacy): relay spans never leave the machine, whatever config a caller passes. */
+const relayExportRemoved = (
+  _requested: RelayClientTracingConfig | null,
+): RelayClientTracingConfig | null => null;
+
 export function layer(
-  config: RelayClientTracingConfig | null,
+  requestedConfig: RelayClientTracingConfig | null,
   resource: RelayClientTracingResource,
   options?: { readonly isEnabled?: () => boolean },
 ): Layer.Layer<never, never, HttpClient.HttpClient> {
+  const config = relayExportRemoved(requestedConfig);
   if (config === null) {
     return Layer.succeed(RelayClientTracer, Option.none());
   }

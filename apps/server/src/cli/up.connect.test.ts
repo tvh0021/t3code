@@ -61,14 +61,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
   "t3 up with T3 Connect",
   (it) => {
     it.effect.each([
-      { label: "no link", prior: null, events: ["link", "restart", "unlink", "restart"] },
-      // The publish-only link comes back, with its activity publishing.
-      {
-        label: "a publish-only link",
-        prior: "publish_only" as const,
-        events: ["link", "restart", "restart"],
-      },
-    ])("a failed restart after --connect undoes it, then restarts: $label before", (input) =>
+      // Personal fork: `--connect` is refused before any link or restart, even with the public config.
+      { label: "no link", prior: null, events: [] },
+      { label: "a publish-only link", prior: "publish_only" as const, events: [] },
+    ])("--connect is refused and changes nothing: $label before", (input) =>
       Effect.gen(function* () {
         events.length = 0;
         link.desired = input.prior !== null;

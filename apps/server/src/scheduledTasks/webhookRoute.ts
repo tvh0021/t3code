@@ -34,6 +34,8 @@ const json = (
     headers: { ...headers, [WEBHOOK_OUTCOME_HEADER]: outcome },
   });
 
+const inboundWebhooksRemoved = (_hookId: string): boolean => true;
+
 export const layer = HttpApiBuilder.group(
   EnvironmentHttpApi,
   "webhooks",
@@ -54,6 +56,11 @@ export const layer = HttpApiBuilder.group(
       readonly params: { readonly hookId: string; readonly token: string };
       readonly request: HttpServerRequest.HttpServerRequest;
     }) {
+      // Personal fork (privacy): inbound webhooks are removed. Every delivery is refused before
+      // its body is read, whatever the policy or task settings say.
+      if (inboundWebhooksRemoved(params.hookId)) {
+        return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");
+      }
       // The router answers HEAD with the GET route; link checkers probe with HEAD.
       if (request.method === "HEAD") {
         return json(405, { error: "method_not_allowed" }, "method_not_allowed", {

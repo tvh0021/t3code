@@ -72,9 +72,11 @@ export function allowsAuthPolicy(policy: PolicyDocument, authPolicy: ServerAuthP
 export const allowsRemoteClients = (policy: PolicyDocument) =>
   allowsAuthPolicy(policy, "remote-reachable");
 
-/** T3 Connect is a way for remote clients in, so a policy without `remote` turns it off too. */
-export const allowsConnect = (policy: PolicyDocument) =>
-  policy.document?.limits?.connect !== false && allowsRemoteClients(policy);
+/**
+ * Personal fork (privacy): T3 Connect is removed, so no policy, setting, or env var turns it on.
+ * LAN, Tailscale, and linked environments follow `allowsRemoteClients` and keep working.
+ */
+export const allowsConnect = (_policy: PolicyDocument) => false;
 
 const refuse = (policy: PolicyDocument, action: string, detail?: string) =>
   new ManagedPolicyRefusedError({
@@ -83,7 +85,14 @@ const refuse = (policy: PolicyDocument, action: string, detail?: string) =>
     ...(detail === undefined ? {} : { detail }),
   });
 
-export const refuseConnect = (policy: PolicyDocument) => refuse(policy, "T3 Connect");
+export const refuseConnect = (policy: PolicyDocument) =>
+  policy.document?.limits?.connect === false || !allowsRemoteClients(policy)
+    ? refuse(policy, "T3 Connect")
+    : new ManagedPolicyRefusedError({
+        organization: "This personal build",
+        action: "T3 Connect",
+        detail: "which is removed for privacy",
+      });
 
 // Node throws ENOTDIR, outside the spawner's error mapping, when PATH ends in a file.
 const isMissingCli = (cause: unknown) =>

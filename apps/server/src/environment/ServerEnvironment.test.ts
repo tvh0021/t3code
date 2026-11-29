@@ -108,12 +108,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
           Effect.provideService(HostProcess.IsExecutable, false),
           Effect.provideService(HostProcess.Environment, {}),
         );
+        // Personal fork: self-update is never offered, so every mode counts as manually updated.
         expect(descriptor.capabilities.serverInstallation).toEqual(
-          mode === "web" && platform !== "win32" ? { kind: "npm-global", prefix } : undefined,
+          platform !== "win32" ? { kind: "npm-global", prefix } : undefined,
         );
-        expect(descriptor.capabilities.serverSelfUpdate).toBe(
-          mode === "web" ? undefined : "desktop-managed",
-        );
+        expect(descriptor.capabilities.serverSelfUpdate).toBeUndefined();
         expect(descriptor.capabilities).toMatchObject({
           settledWorktreeCleanup: true,
           storageCleanupRun: true,
@@ -126,9 +125,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
   );
   it.effect.each([
     { desktopAppUpdate: false, advertised: undefined },
-    { desktopAppUpdate: true, advertised: true },
+    // Personal fork: never advertised, even when the desktop says it can install updates.
+    { desktopAppUpdate: true, advertised: undefined },
   ])(
-    "advertises desktop app updates only when the desktop can install them ($desktopAppUpdate)",
+    "never advertises self or desktop app updates ($desktopAppUpdate)",
     ({ desktopAppUpdate, advertised }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -161,7 +161,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
           desktopAppChannelSwitch: capabilities.desktopAppChannelSwitch,
           serverSelfUpdateProgress: capabilities.serverSelfUpdateProgress,
         }).toEqual({
-          serverSelfUpdate: "desktop-managed",
+          serverSelfUpdate: undefined,
           desktopAppUpdate: advertised,
           desktopAppChannelSwitch: advertised,
           serverSelfUpdateProgress: advertised,

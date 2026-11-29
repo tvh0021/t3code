@@ -5,7 +5,10 @@ import { Observe } from "expo-observe";
 const relayUrl: unknown = Constants.expoConfig?.extra?.relay?.url;
 const appVariant: unknown = Constants.expoConfig?.extra?.appVariant;
 
-export const crashReportingAvailable = typeof relayUrl === "string" && relayUrl.trim() !== "";
+// Personal fork (privacy): crash reports never leave the device, so dispatching stays off and
+// the setting is hidden whatever the build config or saved preference says.
+const crashReportsRemoved = (_relayUrl: unknown): boolean => false;
+export const crashReportingAvailable = crashReportsRemoved(relayUrl);
 
 interface PromiseRejectionTracker {
   readonly enablePromiseRejectionTracker?: (options: {

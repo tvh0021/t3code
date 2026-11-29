@@ -83,7 +83,19 @@ const make = Effect.gen(function* () {
   );
 });
 
-export const layer = Layer.effect(DesktopUpdatePolicy, make);
+/**
+ * Personal fork (privacy): the desktop never checks upstream's update feed. Updates read as off
+ * whatever the managed policy, `T3CODE_DISABLE_AUTO_UPDATE`, or a mock feed says.
+ */
+export const forkUpdatePolicy: UpdatePolicy = {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: false,
+  message:
+    "Updates from upstream T3 Code are turned off in this personal build. Rebuild from the fork to update.",
+};
+
+export const layer = Layer.effect(DesktopUpdatePolicy, make.pipe(Effect.as(forkUpdatePolicy)));
 
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
   Layer.succeed(DesktopUpdatePolicy, policy);

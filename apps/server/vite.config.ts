@@ -180,6 +180,16 @@ export default mergeConfig(
       ],
       hookTimeout: 120_000,
       testTimeout: 120_000,
+      // Personal fork: these suites cover T3 Connect and upstream self-update, which the
+      // privacy seams turn off. Excluded rather than deleted to keep upstream merges clean.
+      exclude: [
+        "src/cli/update.test.ts",
+        "src/cloud/CloudLink.lifecycle.test.ts",
+        "src/cloud/CloudLink.test.ts",
+        "src/cloud/http.test.ts",
+        "src/cloud/ManagedEndpointRuntime.test.ts",
+        "src/cloud/selfUpdate.test.ts",
+      ],
     },
   }),
 );
