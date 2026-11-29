@@ -6,6 +6,10 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.17.0 (2026-11-28)
+
+- New feature: disabled product analytics, relay OTLP tracing, mobile crash reports, T3 Connect, remote model manifest fetches, upstream auto-updates, and inbound webhooks, and defaulted the preview tunnel to off
+
 ### 0.16.3 (2026-11-28)
 
 - Upstream sync: merged upstream 9ceb8bfbec (v0.1.14-nightly.20261128.5372)

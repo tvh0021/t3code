@@ -534,17 +534,17 @@ back on. LAN, Tailscale, and linked environments over those routes still work.
 
 **Decisions.**
 
-- Unreleased: each seam is a fork helper or layer swap that wraps upstream
+- 0.17.0: each seam is a fork helper or layer swap that wraps upstream
   code, not a deletion. Weekly merges keep applying upstream changes to the
   wrapped code, so conflicts stay small.
-- Unreleased: the `schedule_task` schema still accepts `{type:'webhook'}`, so
+- 0.17.0: the `schedule_task` schema still accepts `{type:'webhook'}`, so
   upstream contracts and stored tasks stay valid. Such tasks are inert because
   the route refuses every delivery. Existing webhook tasks keep the form
   option so they can switch to a time-based schedule.
-- Unreleased: `ManagedPolicy.deniedBy` is unchanged. Hard-off there broke
+- 0.17.0: `ManagedPolicy.deniedBy` is unchanged. Hard-off there broke
   upstream scheduled-task and analytics tests, while the route seam gives the
   same guarantee.
-- Unreleased: the Clerk key and the desktop Clerk bridge still compile in but
+- 0.17.0: the Clerk key and the desktop Clerk bridge still compile in but
   are never used. A linked environment paired through T3 Connect stops working;
   pair it over LAN or Tailscale instead.
 
