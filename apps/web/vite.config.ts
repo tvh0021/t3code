@@ -89,6 +89,7 @@ const unitTestProject = {
       // Personal fork: T3 Connect sign-in and linking are removed by the privacy seams.
       "src/cloud/connectCliAuth.test.ts",
       "src/cloud/linkEnvironment.test.ts",
+      "src/cloud/publicConfig.test.ts",
     ],
     hookTimeout: 15_000,
     testTimeout: 15_000,

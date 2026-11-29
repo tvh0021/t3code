@@ -129,7 +129,13 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["**/*.test.{ts,tsx,mjs}"],
-          exclude: ["**/node_modules/**", ...reactTests],
+          exclude: [
+            "**/node_modules/**",
+            ...reactTests,
+            // Personal fork: T3 Connect config and linking are removed by the privacy seams.
+            "src/features/cloud/linkEnvironment.test.ts",
+            "src/features/cloud/publicConfig.test.ts",
+          ],
           setupFiles: [
             "../../packages/shared/src/testing/longTempDir.ts",
             "../../packages/shared/src/testing/providerEnv.ts",

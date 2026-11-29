@@ -56,7 +56,23 @@ function normalizeSecureUrl(value: unknown): string | null {
   }
 }
 
-export function resolveCloudPublicConfig(extra: ExpoExtra = Constants.expoConfig?.extra) {
+export function resolveCloudPublicConfig(
+  extra: ExpoExtra = Constants.expoConfig?.extra,
+): CloudPublicConfig {
+  return removedCloudPublicConfig(buildCloudPublicConfig(extra));
+}
+
+/**
+ * Personal fork (privacy): T3 Connect, Clerk sign-in, and relay tracing are removed, so the app
+ * never gets cloud config, even when a build bakes it into the Expo extra.
+ */
+const removedCloudPublicConfig = (_built: CloudPublicConfig): CloudPublicConfig => ({
+  clerk: { publishableKey: null, jwtTemplate: null },
+  relay: { url: null },
+  observability: { tracesUrl: null, tracesDataset: null, tracesToken: null },
+});
+
+function buildCloudPublicConfig(extra: ExpoExtra) {
   return {
     clerk: {
       publishableKey: trimNonEmpty(extra?.clerk?.publishableKey),

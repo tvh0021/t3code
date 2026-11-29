@@ -13057,5 +13057,6 @@
   "0d50b5bfe7151ece": "Impossible de télécharger le fichier",
   "eb1fd384ad5919dd": "Note interne",
   "b45f0b467e9406d0": "Répondre au client",
-  "9254fb462d2f5432": "Cette version personnelle n’envoie aucune donnée d’utilisation du produit."
+  "9254fb462d2f5432": "Cette version personnelle n’envoie aucune donnée d’utilisation du produit.",
+  "1f2434b80ad90fa4": "Les déclencheurs webhook sont désactivés dans cette version personnelle."
 }

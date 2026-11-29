@@ -13057,5 +13057,6 @@
   "0d50b5bfe7151ece": "Não foi possível baixar o arquivo",
   "eb1fd384ad5919dd": "Nota interna",
   "b45f0b467e9406d0": "Responder ao cliente",
-  "9254fb462d2f5432": "Esta build pessoal não envia dados de uso do produto."
+  "9254fb462d2f5432": "Esta build pessoal não envia dados de uso do produto.",
+  "1f2434b80ad90fa4": "Os gatilhos de webhook estão desativados nesta versão pessoal."
 }

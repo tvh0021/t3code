@@ -1537,7 +1537,7 @@ function ScheduledTaskEditorForm({
   const upsertTask = useAtomCommand(serverEnvironment.upsertScheduledTask, {
     label: "scheduled task upsert",
   });
-  const webhookDenial = managedCapabilityDenial(
+  const policyWebhookDenial = managedCapabilityDenial(
     useManagedPolicy(environmentId),
     "webhookTasks",
     messages,
@@ -1550,6 +1550,12 @@ function ScheduledTaskEditorForm({
           projectId: defaultScheduledTaskProjectId(scopedProjects, scope),
         },
   );
+  // Personal fork: inbound webhooks are removed, so a webhook task reads as denied by this build.
+  const webhookDenial =
+    policyWebhookDenial ??
+    (draft.scheduleMode === "webhook"
+      ? gt("Webhook triggers are turned off in this personal build.")
+      : undefined);
   // Pinned first. The chosen project stays listed after it is archived.
   const projects = scopedProjects
     .filter(
@@ -2102,7 +2108,10 @@ function ScheduledTaskEditorForm({
             webhookDenial !== undefined &&
             draft.enabled ? null : draft.scheduleMode === "webhook" ? (
               <div className="space-y-4">
-                <WebhookEndpointField environmentId={environmentId} task={liveTask} />
+                {/* Personal fork: no URL to copy or rotate while webhooks are denied. */}
+                {webhookDenial === undefined ? (
+                  <WebhookEndpointField environmentId={environmentId} task={liveTask} />
+                ) : null}
                 <p className="text-xs text-muted-foreground">
                   {gt(
                     "Each request runs the prompt. Use {bodyPath}, {headerName}, {queryName}, {body} or {request} in the prompt; only what it names reaches the agent.",

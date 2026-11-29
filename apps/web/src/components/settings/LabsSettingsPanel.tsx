@@ -146,6 +146,8 @@ function GuestLinksRow() {
       : [primaryPolicy],
     (policy) => managedCapabilityDenial(policy, "connect", messages),
   );
+  // Personal fork: guests need T3 Connect, which is removed; the row stays only to turn it off.
+  if (!hasCloudPublicConfig() && !settings.guestSharingEnabled) return null;
   return (
     <SettingsRow
       serverScoped

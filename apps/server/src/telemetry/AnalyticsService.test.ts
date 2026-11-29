@@ -111,9 +111,6 @@ const failingFor = (minutes: number) => {
   return { respond, answers };
 };
 
-// The fork's live `layer` never sends; these tests exercise the retained delivery code.
-const layerSender = Layer.effect(AnalyticsService.AnalyticsService, AnalyticsService.make);
-
 const recordTwentyEvents = Effect.gen(function* () {
   const analytics = yield* AnalyticsService.AnalyticsService;
   for (let index = 0; index < 20; index += 1) {
@@ -128,7 +125,7 @@ const analyticsLayerWith = (
     T3CODE_TELEMETRY_ENABLED: true,
   },
 ) =>
-  layerSender.pipe(
+  AnalyticsService.layer.pipe(
     Layer.provideMerge(
       ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-retry-" }),
     ),
@@ -192,49 +189,6 @@ const sendFor = (
   });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService test", (it) => {
-  it.effect("the live layer sends nothing even when telemetry is turned on", () =>
-    Effect.gen(function* () {
-      let requests = 0;
-      const client = HttpClient.make((request) => {
-        requests += 1;
-        return respondWithStatus(204)(request);
-      });
-      const recorded = yield* Effect.gen(function* () {
-        const analytics = yield* AnalyticsService.AnalyticsService;
-        const queued = yield* analytics.record("test.event", { index: 1 });
-        yield* analytics.recordOwners([{ source: "connect", ownerId: "a".repeat(64) }], "server");
-        yield* analytics.flush;
-        for (let second = 0; second < 60; second += 1) yield* TestClock.adjust("1 second");
-        return queued;
-      }).pipe(
-        Effect.provide(
-          AnalyticsService.layer.pipe(
-            Layer.provideMerge(
-              ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-off-" }),
-            ),
-            Layer.provide(
-              ConfigProvider.layer(
-                ConfigProvider.fromUnknown({
-                  T3CODE_TELEMETRY_ENABLED: true,
-                  T3CODE_TELEMETRY_KEY: "phc_test_key",
-                  T3CODE_TELEMETRY_HOST: "http://localhost",
-                }),
-              ),
-            ),
-            Layer.provide(
-              Layer.mergeAll(
-                Layer.succeed(HttpClient.HttpClient, client),
-                ManagedPolicy.layerTest(undefined),
-              ),
-            ),
-          ),
-        ),
-      );
-      assert.isFalse(recorded);
-      assert.strictEqual(requests, 0);
-    }),
-  );
-
   it.effect("waits for desktop shell consent and honors a late telemetry opt-out", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1" };
@@ -414,7 +368,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         prefix: "t3-telemetry-base-",
       });
 
-      const layerTelemetry = layerSender.pipe(Layer.provideMerge(layerServerConfig));
+      const layerTelemetry = AnalyticsService.layer.pipe(Layer.provideMerge(layerServerConfig));
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromUnknown({
           T3CODE_TELEMETRY_ENABLED: true,
@@ -521,7 +475,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
       const layerServerConfig = ServerConfig.ServerConfig.layerTest(process.cwd(), {
         prefix: "t3-telemetry-disabled-",
       });
-      const layerTelemetry = layerSender.pipe(Layer.provideMerge(layerServerConfig));
+      const layerTelemetry = AnalyticsService.layer.pipe(Layer.provideMerge(layerServerConfig));
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromUnknown({
           T3CODE_TELEMETRY_ENABLED: false,

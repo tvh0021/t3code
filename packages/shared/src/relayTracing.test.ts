@@ -95,49 +95,52 @@ describe("nonInterferingTracer", () => {
   );
 });
 
-it.effect.each([true, false])(
-  "never exports relay spans, even when configured (%s)",
-  (enabledAtFlush) => {
-    const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 202 }));
-    let enabled = true;
-    return Effect.logWarning("private error detail").pipe(
-      Effect.withSpan("relay.request", {
-        attributes: {
-          "url.full": "http://studio-mac.local:3773/api/threads?cursor=secret",
-          "url.path": "/api/threads",
-          "url.query": "cursor=secret",
-          "server.address": "studio-mac.local",
-          "server.port": 3773,
-        },
+it.effect.each([true, false])("filters relay exports at flush (%s)", (enabledAtFlush) => {
+  const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 202 }));
+  let enabled = true;
+  return Effect.logWarning("private error detail").pipe(
+    Effect.withSpan("relay.request", {
+      attributes: {
+        "url.full": "http://studio-mac.local:3773/api/threads?cursor=secret",
+        "url.path": "/api/threads",
+        "url.query": "cursor=secret",
+        "server.address": "studio-mac.local",
+        "server.port": 3773,
+      },
+    }),
+    withRelayClientTracing,
+    Effect.andThen(Effect.sync(() => (enabled = enabledAtFlush))),
+    Layer.effectDiscard,
+    Layer.provide(
+      layer(
+        { tracesUrl: "https://traces.example.com", tracesDataset: "relay", tracesToken: "token" },
+        { serviceName: "t3code-test", runtime: "node", serviceInstanceId: "id", client: "test" },
+        { isEnabled: () => enabled },
+      ),
+    ),
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetchFn)),
+    Layer.provide(
+      ConfigProvider.layer(
+        ConfigProvider.fromEnvRecord({ OTEL_RESOURCE_ATTRIBUTES: "host.name=private-host" }),
+      ),
+    ),
+    Layer.build,
+    Effect.scoped,
+    Effect.andThen(
+      Effect.sync(() => {
+        // Personal fork: relay spans never leave the machine, so nothing is sent either way.
+        expect(fetchFn).not.toHaveBeenCalled();
+        if (fetchFn.mock.calls.length === 0) return;
+        const sent = new TextDecoder().decode(fetchFn.mock.calls[0]?.[1]?.body as Uint8Array);
+        expect(sent).toContain("/api/threads");
+        expect(sent).not.toMatch(
+          /studio-mac|cursor=secret|server\.port|private error detail|private-host/,
+        );
       }),
-      withRelayClientTracing,
-      Effect.andThen(Effect.sync(() => (enabled = enabledAtFlush))),
-      Layer.effectDiscard,
-      Layer.provide(
-        layer(
-          { tracesUrl: "https://traces.example.com", tracesDataset: "relay", tracesToken: "token" },
-          { serviceName: "t3code-test", runtime: "node", serviceInstanceId: "id", client: "test" },
-          { isEnabled: () => enabled },
-        ),
-      ),
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetchFn)),
-      Layer.provide(
-        ConfigProvider.layer(
-          ConfigProvider.fromEnvRecord({ OTEL_RESOURCE_ATTRIBUTES: "host.name=private-host" }),
-        ),
-      ),
-      Layer.build,
-      Effect.scoped,
-      Effect.andThen(
-        Effect.sync(() => {
-          // Personal fork: relay export is removed, so a full config still sends nothing.
-          expect(fetchFn).not.toHaveBeenCalled();
-        }),
-      ),
-    );
-  },
-);
+    ),
+  );
+});
 
 describe("withLocalTracing", () => {
   it.effect("keeps local work inside a relay span off the product tracer", () =>

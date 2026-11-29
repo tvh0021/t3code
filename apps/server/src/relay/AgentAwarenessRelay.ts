@@ -49,6 +49,8 @@ import {
   RELAY_URL_SECRET,
 } from "../cloud/config.ts";
 import { EnvironmentSigningKey } from "../cloud/environmentKeys.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
@@ -433,6 +435,12 @@ export const make = Effect.gen(function* () {
   const signingKey = yield* EnvironmentSigningKey;
   const scope = yield* Effect.scope;
   const startedAt = (yield* DateTime.now).epochMilliseconds;
+  // Personal fork (privacy): fail closed even if stale relay secrets survive the startup unlink.
+  const connectAllowed = ManagedLimits.allowsConnect(
+    Option.getOrElse(yield* Effect.serviceOption(ManagedPolicy.ManagedPolicy), () => ({
+      document: undefined,
+    })),
+  );
   const catchUpRequests = yield* Queue.dropping<void>(1);
   const publishedStateByThreadRef = yield* Ref.make(new Map<ThreadId, string>());
   // Android keys alerts by phase and time, so a child's unchanged request keeps
@@ -819,7 +827,9 @@ export const make = Effect.gen(function* () {
     cancelPublishRetry(threadId).pipe(Effect.andThen(worker.enqueue(threadId)));
   enqueueTopLevelPublish = enqueueThreadPublish;
   const publishThread: AgentAwarenessRelay["Service"]["publishThread"] = (threadId) =>
-    enqueueThreadPublish(threadId).pipe(Effect.andThen(worker.drain));
+    connectAllowed
+      ? enqueueThreadPublish(threadId).pipe(Effect.andThen(worker.drain))
+      : Effect.void;
 
   schedulePublishRetry = Effect.fnUntraced(function* (threadId: ThreadId) {
     const attempts = publishRetries.get(threadId)?.attempts ?? 0;
@@ -951,6 +961,10 @@ export const make = Effect.gen(function* () {
 
   const start: AgentAwarenessRelay["Service"]["start"] = Effect.fn("AgentAwarenessRelay.start")(
     function* () {
+      if (!connectAllowed) {
+        yield* Effect.logInfo("agent activity publishing off; T3 Connect is removed");
+        return;
+      }
       const [relayConfig, publishEnabled] = yield* Effect.all([
         readRelayConfig.pipe(Effect.orElseSucceed(() => null)),
         readPublishAgentActivityEnabled.pipe(Effect.orElseSucceed(() => false)),

@@ -13064,5 +13064,6 @@
   "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
   "eb1fd384ad5919dd": "Intern anteckning",
   "b45f0b467e9406d0": "Svara kunden",
-  "9254fb462d2f5432": "Den här personliga versionen skickar inga produktanvändningsdata."
+  "9254fb462d2f5432": "Den här personliga versionen skickar inga produktanvändningsdata.",
+  "1f2434b80ad90fa4": "Webhook-utlösare är avstängda i det här personliga bygget."
 }

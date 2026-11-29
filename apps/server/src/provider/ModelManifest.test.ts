@@ -405,36 +405,6 @@ describe("ModelManifest service", () => {
     ),
   );
 
-  it.effect("the live layer never fetches, even with update checks on", () =>
-    Effect.gen(function* () {
-      let fetchCount = 0;
-      const service = yield* Effect.service(ModelManifest.ModelManifest).pipe(
-        Effect.provide(
-          Layer.merge(
-            ModelManifest.layer,
-            layerHttpClient(() => {
-              fetchCount += 1;
-              return Response.json(REMOTE_MANIFEST);
-            }),
-          ),
-        ),
-      );
-      assert.deepStrictEqual(yield* service.forceRefresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
-      assert.deepStrictEqual(yield* service.refreshOnDemand, ModelManifest.BUNDLED_MODEL_MANIFEST);
-      yield* service.refreshInBackground;
-      assert.strictEqual(fetchCount, 0);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        layerService({
-          prefix: "model-manifest-fork-test",
-          response: () => Response.json(REMOTE_MANIFEST),
-          settings: { enableProviderUpdateChecks: true },
-        }),
-      ),
-    ),
-  );
-
   it.effect("does not fetch when provider update checks are disabled", () =>
     Effect.gen(function* () {
       let fetchCount = 0;

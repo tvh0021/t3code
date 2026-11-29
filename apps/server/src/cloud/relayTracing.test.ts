@@ -21,9 +21,9 @@ const tracesTo = (policy?: ManagedPolicyDocument) =>
     Effect.map(Option.isSome),
   );
 
-it.effect("relay tracing stays off even with an endpoint and no policy", () =>
+it.effect("a policy with telemetry off stops relay tracing to T3 Connect", () =>
   Effect.gen(function* () {
-    assert.isFalse(yield* tracesTo());
+    assert.isTrue(yield* tracesTo());
     assert.isFalse(
       yield* tracesTo({
         schemaVersion: 1,

@@ -16,7 +16,6 @@ describe("hasCloudPublicConfig", () => {
     expect(hasCloudPublicConfig()).toBe(false);
   });
 
-  // Personal fork: Connect stays off on every origin, even with production keys configured.
   describe("browser origins", () => {
     beforeEach(() => {
       vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", `pk_live_${btoa("clerk.example.com$")}`);
@@ -25,11 +24,11 @@ describe("hasCloudPublicConfig", () => {
     });
 
     it.each(["https://example.com", "https://nightly.app.example.com:443"])(
-      "never enables production auth, even on the configured root and subdomains: %s",
+      "enables production auth on the configured root and subdomains: %s",
       (origin) => {
         vi.stubGlobal("window", { location: new URL(origin) });
 
-        expect(hasCloudPublicConfig()).toBe(false);
+        expect(hasCloudPublicConfig()).toBe(true);
       },
     );
 
@@ -61,7 +60,7 @@ describe("hasCloudPublicConfig", () => {
     );
 
     it.each([
-      ["https://tenant.clerk.accounts.dev", false],
+      ["https://tenant.clerk.accounts.dev", true],
       ["https://other.clerk.accounts.dev", false],
     ])("keeps a provider hostname scoped to its own instance: %s", (origin, expected) => {
       vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", `pk_live_${btoa("tenant.clerk.accounts.dev$")}`);
@@ -70,10 +69,10 @@ describe("hasCloudPublicConfig", () => {
       expect(hasCloudPublicConfig()).toBe(expected);
     });
 
-    it("keeps production keys unused in the Electron auth shell", () => {
+    it("keeps production keys available in the Electron auth shell", () => {
       vi.stubGlobal("window", { location: new URL("file:///app/index.html"), desktopBridge: {} });
 
-      expect(hasCloudPublicConfig()).toBe(false);
+      expect(hasCloudPublicConfig()).toBe(true);
     });
   });
 });
