@@ -9,6 +9,7 @@ import {
 } from "./providerInstance.ts";
 import { ABACUS_DEFAULT_API_BASE_URL, AbacusSettings } from "./forkProviderSettings.ts";
 import {
+  AntigravitySettings,
   ClientSettingsSchema,
   ClientSettingsPatch,
   ClientServerSettingsPatch,
@@ -43,6 +44,7 @@ const decodeClientServerSettingsPatch = Schema.decodeUnknownSync(ClientServerSet
 const encodeServerSettings = Schema.encodeSync(ServerSettings);
 const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
+const decodeAntigravitySettings = Schema.decodeUnknownSync(AntigravitySettings);
 const decodeAbacusSettings = Schema.decodeUnknownSync(AbacusSettings);
 const encodeAbacusSettings = Schema.encodeSync(AbacusSettings);
 
@@ -272,6 +274,41 @@ describe("custom model settings", () => {
       "bare-slug",
       { slug: "named", name: "Named", capabilities },
     ]);
+  });
+});
+
+describe("Antigravity settings", () => {
+  it("defaults the auto-compact threshold to empty", () => {
+    expect(decodeAntigravitySettings({}).autoCompactThreshold).toBe("");
+    expect(decodeAntigravitySettings({ autoCompactThreshold: "  " }).autoCompactThreshold).toBe("");
+  });
+
+  it("accepts token counts, K/M shorthand, and context percentages", () => {
+    for (const value of [
+      "200000",
+      "200K",
+      "200k",
+      "1M",
+      "1m",
+      "0.5M",
+      "1.5M",
+      "1%",
+      "80%",
+      "100%",
+    ]) {
+      expect(decodeAntigravitySettings({ autoCompactThreshold: value }).autoCompactThreshold).toBe(
+        value,
+      );
+    }
+    expect(decodeAntigravitySettings({ autoCompactThreshold: " 80% " }).autoCompactThreshold).toBe(
+      "80%",
+    );
+  });
+
+  it("rejects thresholds the Antigravity CLI cannot read", () => {
+    for (const value of ["0", "0%", "0.0M", "101%", "-5", "1.5", "200KB", "200 K", "80 %", "abc"]) {
+      expect(() => decodeAntigravitySettings({ autoCompactThreshold: value })).toThrow();
+    }
   });
 });
 

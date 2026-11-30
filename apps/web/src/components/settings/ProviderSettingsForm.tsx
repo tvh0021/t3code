@@ -180,6 +180,12 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string> = new Map([
     msg("Region for Gemini Enterprise or Agent Platform."),
   ],
   [
+    "Tokens (e.g. 200000 or 200K) or a share of the context window (e.g. 80%). Needs Antigravity CLI 1.5.15 or newer and a supported model. Leave empty to use Antigravity's default.",
+    msg(
+      "Tokens (e.g. 200000 or 200K) or a share of the context window (e.g. 80%). Needs Antigravity CLI 1.5.15 or newer and a supported model. Leave empty to use Antigravity's default.",
+    ),
+  ],
+  [
     "Custom ACP executable. Leave empty to select automatically.",
     msg("Custom ACP executable. Leave empty to select automatically."),
   ],
@@ -244,6 +250,7 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string> = new Map([
   ],
   ["e.g. --chrome", msg("e.g. --chrome")],
   ["e.g. 300000", msg("e.g. 300000")],
+  ["e.g. 200K or 80%", msg("e.g. 200K or 80%")],
   ["Optional", msg("Optional", { $context: "placeholder of an optional settings field" })],
   ["Automatic", msg("Automatic", { $context: "placeholder, chosen automatically when empty" })],
   ["Registry default", msg("Registry default")],

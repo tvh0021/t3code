@@ -9524,6 +9524,8 @@
   "3516b19bb6089d21": "En git.cafe-token som används före CAFE_TOKEN och cafe-inloggningen, så att GitCafe fungerar utan att CLI:t är inloggat.",
   "bc63ccd46ca25a3a": "t.ex. --chrome",
   "5cd396217a43a9b3": "t.ex. 300000",
+  "9563afa827dc2f34": "Token (t.ex. 200000 eller 200K) eller en andel av kontextfönstret (t.ex. 80%). Kräver Antigravity CLI 1.5.15 eller senare och en modell som stöds. Lämna tomt för att använda Antigravitys standard.",
+  "2dee04b941ee1443": "t.ex. 200K eller 80%",
   "9da1db099d0ad2c8": "Valfritt",
   "181b1f05cf654674": "Automatiskt",
   "f19674a1895eb406": "Registrets standard",

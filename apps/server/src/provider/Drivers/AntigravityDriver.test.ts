@@ -562,6 +562,75 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       }),
   );
 
+  const autoCompactLaunches = Effect.fn("AntigravityDriverTest.autoCompactLaunches")(function* (
+    options: Parameters<typeof makeHarness>[0],
+  ) {
+    const h = yield* makeHarness(options);
+    yield* h.refresh();
+    const threadId = ThreadId.make("thread-antigravity-auto-compact");
+    // A registered MCP session gives the thread launch its own environment.
+    yield* (yield* McpProviderSessions.McpProviderSessions).set({
+      environmentId: EnvironmentId.make("environment-antigravity-auto-compact"),
+      threadId,
+      providerSessionId: "mcp-session-antigravity-auto-compact",
+      providerInstanceId: h.instance.instanceId,
+      endpoint: "http://127.0.0.1:43127/mcp",
+      authorizationHeader: "Bearer antigravity-auto-compact-token",
+      browserToolsAvailable: false,
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        const workspace = yield* h.fs.makeTempDirectoryScoped({ prefix: "t3-ag-compact-" });
+        const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimeMode: "approval-required",
+          interactionMode: "default",
+          cwd: workspace,
+        });
+        const modelSelection = { instanceId: h.instance.instanceId, model: "gemini-test-low" };
+        const session = yield* h.instance.orchestrationAdapter.openSession({
+          threadId,
+          providerSessionId: ProviderSessionId.make("provider-session-antigravity-auto-compact"),
+          modelSelection,
+          runtimePolicy,
+        });
+        yield* session.ensureThread({ threadId, modelSelection, runtimePolicy });
+      }),
+    );
+    yield* h.assertClosed;
+    const agentLaunches = h.launches.filter((launch) => launch.command === h.first.executablePath);
+    // Model refresh, then the thread session with its own environment.
+    expect(agentLaunches).toHaveLength(2);
+    expect(agentLaunches[1]?.environment.T3CODE_THREAD_ID).toBe(threadId);
+    return agentLaunches.map((launch) => launch.environment.AGY_CLI_AUTO_COMPACT_OVERRIDE);
+  });
+
+  it.effect.skipIf(windowsHost)(
+    "passes the auto-compact threshold to every ACP launch over any inherited value",
+    () =>
+      Effect.gen(function* () {
+        expect(
+          yield* autoCompactLaunches({
+            config: { autoCompactThreshold: "80%" },
+            environment: [{ name: "AGY_CLI_AUTO_COMPACT_OVERRIDE", value: "50%" }],
+          }),
+        ).toEqual(["80%", "80%"]);
+      }),
+  );
+
+  it.effect.skipIf(windowsHost)(
+    "leaves the auto-compact variable to the environment when the threshold is empty",
+    () =>
+      Effect.gen(function* () {
+        expect(
+          yield* autoCompactLaunches({
+            config: { autoCompactThreshold: "" },
+            environment: [{ name: "AGY_CLI_AUTO_COMPACT_OVERRIDE", value: "150K" }],
+          }),
+        ).toEqual(["150K", "150K"]);
+        expect(yield* autoCompactLaunches({})).toEqual([undefined, undefined]);
+      }),
+  );
+
   for (const [agentVersion, expected] of [
     ["1.4.5", "does not work with this T3 Code release"],
     // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed.

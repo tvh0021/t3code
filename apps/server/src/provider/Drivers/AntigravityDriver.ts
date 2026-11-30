@@ -389,11 +389,25 @@ export const AntigravityDriver: ProviderDriver<
       // `buildAntigravityAcpSpawnInput` sets `extendEnv: false`, so thread variables only reach the
       // agent's shell through `baseEnv`.
       const { processEnvironment: threadEnvironment, ...runtimeInput } = input;
+      const baseEnv = threadEnvironment
+        ? { ...processEnvironment, ...threadEnvironment }
+        : processEnvironment;
+      const runtimeEnvironment =
+        settings.autoCompactThreshold === ""
+          ? baseEnv
+          : yield* mergeProviderInstanceEnvironment(
+              [
+                {
+                  name: "AGY_CLI_AUTO_COMPACT_OVERRIDE",
+                  value: settings.autoCompactThreshold,
+                  sensitive: false,
+                },
+              ],
+              baseEnv,
+            );
       const { executable, spawn } = yield* prepareSpawn(
         runtimeInput.cwd,
-        threadEnvironment === undefined
-          ? processEnvironment
-          : { ...processEnvironment, ...threadEnvironment },
+        runtimeEnvironment,
         runtimeInput.sessionSystemPromptAppend === undefined ? undefined : directories.geminiHome,
       );
       const runtime = yield* makeAntigravityAcpRuntime({

@@ -9518,6 +9518,8 @@
   "3516b19bb6089d21": "Un jeton git.cafe, utilisé avant CAFE_TOKEN et la connexion cafe, pour que GitCafe fonctionne sans connexion à la CLI.",
   "bc63ccd46ca25a3a": "p. ex. --chrome",
   "5cd396217a43a9b3": "p. ex. 300000",
+  "9563afa827dc2f34": "Jetons (p. ex. 200000 ou 200K) ou une part de la fenêtre de contexte (p. ex. 80%). Nécessite Antigravity CLI 1.5.15 ou plus récent et un modèle compatible. Laissez vide pour utiliser la valeur par défaut d'Antigravity.",
+  "2dee04b941ee1443": "p. ex. 200K ou 80%",
   "9da1db099d0ad2c8": "Facultatif",
   "181b1f05cf654674": "Automatique",
   "f19674a1895eb406": "Valeur par défaut du registre",

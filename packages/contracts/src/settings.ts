@@ -885,6 +885,9 @@ export const AntigravityAuthMethod = Schema.Literals(
   ANTIGRAVITY_AUTH_METHODS.map((method) => method.value),
 );
 export type AntigravityAuthMethod = typeof AntigravityAuthMethod.Type;
+// AGY_CLI_AUTO_COMPACT_OVERRIDE (agy 1.5.15): a token count, K/M shorthand, or a context percentage.
+const ANTIGRAVITY_AUTO_COMPACT_PATTERN =
+  /^(?:|[1-9]\d*|(?:[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)[kKmM]|(?:[1-9]\d?|100)%)$/;
 const antigravityGcpFieldVisibility = {
   field: "authMethod",
   values: ["oauth-business", "agent-platform"],
@@ -956,12 +959,35 @@ export const AntigravitySettings = makeProviderSettingsSchema(
         providerSettingsForm: { placeholder: "Automatic", clearWhenEmpty: "persist" },
       }),
     ),
+    autoCompactThreshold: TrimmedString.check(
+      Schema.isPattern(ANTIGRAVITY_AUTO_COMPACT_PATTERN),
+    ).pipe(
+      Schema.withDecodingDefault(Effect.succeed("")),
+      Schema.annotateKey({
+        title: "Auto-compact after",
+        description:
+          "Tokens (e.g. 200000 or 200K) or a share of the context window (e.g. 80%). Needs Antigravity CLI 1.5.15 or newer and a supported model. Leave empty to use Antigravity's default.",
+        providerSettingsForm: {
+          placeholder: "e.g. 200K or 80%",
+          clearWhenEmpty: "omit",
+        },
+      }),
+    ),
     customModels: Schema.Array(CustomModelSetting).pipe(
       Schema.withDecodingDefault(Effect.succeed([])),
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
   },
-  { order: ["authMethod", "apiKey", "gcpProject", "gcpLocation", "binaryPath"] },
+  {
+    order: [
+      "authMethod",
+      "apiKey",
+      "gcpProject",
+      "gcpLocation",
+      "binaryPath",
+      "autoCompactThreshold",
+    ],
+  },
 );
 export type AntigravitySettings = typeof AntigravitySettings.Type;
 

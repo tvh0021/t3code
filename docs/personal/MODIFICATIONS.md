@@ -295,10 +295,17 @@ and `~/.gemini/config/skills.json` into the profile (it does not link
 omit the terminal `ACP fallback:` prompt line, disable `generate_image` (plus
 `ask_question` on delegated subagent runs), and expose a short `ag/<12-hex>`
 `GEMINI_HOME` symlink on Unix so skill and artifact paths stay compact in
-prompts.
+prompts. The instance setting **Auto-compact after** (`autoCompactThreshold` in
+`AntigravitySettings`) sets `AGY_CLI_AUTO_COMPACT_OVERRIDE` (agy 1.5.15+) on
+every ACP launch in `AntigravityDriver`'s `makeRuntime`. When it is empty, any
+inherited value stays.
 
 **Decisions.**
 
+- 0.18.0: the threshold is a validated instance setting, not only a free-form
+  environment variable, so a value `agy` cannot read fails at decode time
+  (`ANTIGRAVITY_AUTO_COMPACT_PATTERN` in `settings.ts`). `makeRuntime` applies it
+  after thread variables, so a thread cannot override it.
 - 0.16.3: adopted upstream's
   retired-prompt lookup in `AntigravityTurnOutcome.ts`, dropping the fork's
   `doneOrErrorOnly` filter and custom stall wording, and adopted upstream #43087

@@ -9534,6 +9534,8 @@
   "3516b19bb6089d21": "git.cafe token，优先于 CAFE_TOKEN 和 cafe 登录使用，因此无需登录 CLI 即可使用 GitCafe。",
   "bc63ccd46ca25a3a": "例如：--chrome",
   "5cd396217a43a9b3": "例如：300000",
+  "9563afa827dc2f34": "token 数（如 200000 或 200K）或上下文窗口的比例（如 80%）。需要 Antigravity CLI 1.5.15 或更高版本及受支持的模型。留空则使用 Antigravity 的默认值。",
+  "2dee04b941ee1443": "如 200K 或 80%",
   "9da1db099d0ad2c8": "可选",
   "181b1f05cf654674": "自动",
   "f19674a1895eb406": "注册表默认",
