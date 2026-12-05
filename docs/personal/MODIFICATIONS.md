@@ -236,14 +236,24 @@ gone, and every mobile client now gets v6 without ChatLLM.
 
 ## Limits
 
-**Now.** Limits shows reset countdowns for Antigravity, ChatLLM and Zed besides
-upstream's providers. Antigravity has a Gemini pool, a separate Gemini 4 Argon
-weekly pool when reported, and a shared "Claude & GPT" pool. ChatLLM shows monthly
-compute points. Zed shows `$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances
-an ended billing period by calendar months and rereads spend once.
+**Now.** Limits shows reset countdowns for ChatLLM and Zed besides upstream's
+providers. Antigravity limits come from upstream's `agy usage --json` probe
+(requires `agy >= 1.5.22`), with fork-ordered Gemini and shared "Claude & GPT"
+windows (`displayLimitWindows`). ChatLLM shows monthly compute points. Zed shows
+`$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances an ended
+billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
+- 2026-12-05 sync (Option B): adopted upstream's `agy usage --json` probe in
+  `antigravityUsageLimits.ts` (requires `agy >= 1.5.22`). Server normalization
+  in `makeUsageLimits` sorts windows by window kind then ID, while the Limits
+  view applies fork Gemini-first grouping through `displayLimitWindows`. Dropped
+  the fork's direct `v1internal` HTTP probe, CLIProxyAPI Antigravity hub quota
+  reads (`cliproxyApi.ts` and its tests), and `@napi-rs/keyring` from
+  `apps/server/package.json`. Adopted upstream's `gemini-`/`3p-` matching in
+  `exhaustedUsageWindow` (`packages/shared/src/usageLimits.ts`) while keeping
+  `displayLimitWindows` and `antigravityWindowLimitsModel`.
 - 0.16.3: upstream #43026 removed
   direct `v1internal` Antigravity quota reads (`96423cb5e2`) due to Google
   account-flagging warnings. The fork retains `antigravityUsageLimits.ts` and
