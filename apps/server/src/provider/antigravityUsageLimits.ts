@@ -125,10 +125,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const caBundlePath = yield* resolveAntigravityCaBundle(
-    yield* HostProcess.Platform,
-    input.environment,
-  );
+  const platform = yield* HostProcess.Platform;
+  const caBundlePath = yield* resolveAntigravityCaBundle(platform, input.environment);
   const tokenPath = path.join(input.profileDirectory, "antigravity-acp", "antigravity-oauth-token");
   const usageHome = path.join(input.profileDirectory, "usage-home");
   const usageTokenPath = path.join(
@@ -137,6 +135,53 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     "antigravity-cli",
     "antigravity-oauth-token",
   );
+  const usageKeychainsPath = path.join(usageHome, "Library", "Keychains");
+  const userHome = input.environment.HOME?.trim() || undefined;
+  const userKeychainsPath =
+    platform === "darwin" && userHome ? path.join(userHome, "Library", "Keychains") : undefined;
+
+  const unlinkUsageKeychains = fs
+    .readLink(usageKeychainsPath)
+    .pipe(Effect.andThen(fs.remove(usageKeychainsPath, { force: true })), Effect.ignore);
+
+  // On macOS, agy 1.5.x still reads Google sign-ins from the login Keychain even under SSH_CONNECTION.
+  const hasMacOsKeychainCredential = Effect.gen(function* () {
+    if (!userHome || !userKeychainsPath) return false;
+    if (!(yield* fs.exists(userKeychainsPath))) return false;
+    const child = yield* spawner.spawn(
+      ChildProcess.make(
+        "security",
+        ["find-generic-password", "-s", "gemini", "-a", "antigravity"],
+        {
+          env: { HOME: userHome, PATH: input.environment.PATH ?? "/usr/bin:/bin" },
+          extendEnv: false,
+          shell: false,
+          stdin: "ignore",
+          stdout: "ignore",
+          stderr: "ignore",
+        },
+      ),
+    );
+    return Number(yield* child.exitCode) === 0;
+  }).pipe(
+    Effect.scoped,
+    Effect.timeout("5 seconds"),
+    Effect.orElseSucceed(() => false),
+  );
+
+  const linkUsageKeychains = Effect.gen(function* () {
+    if (!userKeychainsPath) return;
+    const existing = yield* fs.readLink(usageKeychainsPath).pipe(
+      Effect.map((target): string | undefined =>
+        path.resolve(path.dirname(usageKeychainsPath), target),
+      ),
+      Effect.orElseSucceed(() => undefined),
+    );
+    if (existing === userKeychainsPath) return;
+    if (existing !== undefined) yield* fs.remove(usageKeychainsPath, { force: true });
+    yield* fs.makeDirectory(path.dirname(usageKeychainsPath), { recursive: true, mode: 0o700 });
+    yield* fs.symlink(userKeychainsPath, usageKeychainsPath);
+  });
 
   const read = Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
@@ -144,8 +189,11 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
       return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    if (!(yield* fs.exists(tokenPath))) {
+    const hasFileToken = yield* fs.exists(tokenPath);
+    const useMacOsKeychain = !hasFileToken && (yield* hasMacOsKeychainCredential);
+    if (!hasFileToken && !useMacOsKeychain) {
       yield* fs.remove(usageTokenPath, { force: true });
+      yield* unlinkUsageKeychains;
       return makeUnavailableUsageLimits({
         checkedAt,
         reason: "unsupported",
@@ -163,10 +211,16 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         message: UPDATE_MESSAGE,
       });
     }
-    // Copy each time so the read follows the instance's current sign-in, not an older account.
-    yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
-    yield* fs.copyFile(tokenPath, usageTokenPath);
-    yield* fs.chmod(usageTokenPath, 0o600);
+    if (hasFileToken) {
+      // Copy each time so the read follows the instance's current sign-in, not an older account.
+      yield* unlinkUsageKeychains;
+      yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+      yield* fs.copyFile(tokenPath, usageTokenPath);
+      yield* fs.chmod(usageTokenPath, 0o600);
+    } else {
+      yield* fs.remove(usageTokenPath, { force: true });
+      yield* linkUsageKeychains;
+    }
     const child = yield* spawner.spawn(
       ChildProcess.make(executable.executablePath, ["usage", "--json"], {
         cwd: usageHome,
@@ -224,6 +278,9 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       ),
     ),
     // Sign-out removes the copied credential with the instance's own.
-    clear: fs.remove(usageTokenPath, { force: true }).pipe(Effect.ignore),
+    clear: Effect.all(
+      [fs.remove(usageTokenPath, { force: true }).pipe(Effect.ignore), unlinkUsageKeychains],
+      { discard: true },
+    ),
   };
 });

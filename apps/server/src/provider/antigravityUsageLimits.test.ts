@@ -58,11 +58,13 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   readonly script: string;
   readonly version?: string | null;
   readonly signedIn?: boolean;
+  readonly environment?: NodeJS.ProcessEnv;
+  readonly profileDirectory?: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-usage-" });
-  const profileDirectory = path.join(root, "profile");
+  const profileDirectory = input.profileDirectory ?? path.join(root, "profile");
   if (input.signedIn !== false) {
     yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"), { recursive: true });
     yield* fs.writeFileString(
@@ -76,7 +78,7 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   const usage = yield* makeAntigravityUsageProbe({
     profileDirectory,
     authMethod: "oauth-personal",
-    environment: { PATH: "/usr/bin:/bin" },
+    environment: input.environment ?? { PATH: "/usr/bin:/bin" },
     executable: Effect.succeed({
       executablePath,
       version: input.version === undefined ? "1.5.22" : input.version,
@@ -168,6 +170,97 @@ describe("Antigravity usage limits", () => {
       Effect.gen(function* () {
         if (yield* HostProcess.isWindows) return;
         const limits = yield* probeWith({ script: "exit 9", signedIn: false });
+        expect(limits.unavailable).toEqual({
+          reason: "unsupported",
+          message: "Sign in with Google to see Antigravity limits.",
+        });
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect(
+      "reads macOS Keychain sign-in when no file token exists and isolates file tokens",
+      () =>
+        Effect.gen(function* () {
+          if ((yield* HostProcess.Platform) !== "darwin") return;
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-keychain-" });
+          const profileDirectory = path.join(root, "profile");
+          const fakeHome = path.join(root, "user-home");
+          const fakeKeychains = path.join(fakeHome, "Library", "Keychains");
+          const fakeBin = path.join(root, "bin");
+          yield* fs.makeDirectory(fakeKeychains, { recursive: true });
+          yield* fs.makeDirectory(fakeBin, { recursive: true });
+          yield* fs.writeFileString(path.join(fakeKeychains, "marker"), "keychain-db");
+          const securityPath = path.join(fakeBin, "security");
+          yield* fs.writeFileString(
+            securityPath,
+            [
+              "#!/bin/sh",
+              `[ "$1 $2 $3 $4 $5" = "find-generic-password -s gemini -a antigravity" ] || exit 2`,
+              `[ "$HOME" = ${shellQuote(fakeHome)} ] || exit 3`,
+              `[ -f "$HOME/Library/Keychains/marker" ] || exit 44`,
+            ].join("\n") + "\n",
+          );
+          yield* fs.chmod(securityPath, 0o755);
+          const env = { HOME: fakeHome, PATH: `${fakeBin}:/usr/bin:/bin` };
+
+          const keychainLimits = yield* probeWith({
+            profileDirectory,
+            signedIn: false,
+            environment: env,
+            script: [
+              `[ "$1 $2" = "usage --json" ] || exit 9`,
+              `[ ! -e "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] || exit 7`,
+              `[ "$(cat "$HOME/Library/Keychains/marker")" = keychain-db ] || exit 6`,
+              `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+            ].join("\n"),
+          });
+          expect(keychainLimits.unavailable).toBeUndefined();
+          expect(keychainLimits.windows.map((window) => window.id)).toEqual([
+            "3p-5h",
+            "gemini-5h",
+            "gemini-weekly",
+          ]);
+          const usageKeychains = path.join(profileDirectory, "usage-home", "Library", "Keychains");
+          expect(yield* fs.readLink(usageKeychains)).toBe(fakeKeychains);
+
+          // Switching to a file-stored token unlinks Keychains so the OS keychain cannot shadow it.
+          const fileLimits = yield* probeWith({
+            profileDirectory,
+            signedIn: true,
+            environment: env,
+            script: [
+              `[ ! -e "$HOME/Library/Keychains" ] || exit 5`,
+              `[ "$(cat "$HOME/.gemini/antigravity-cli/antigravity-oauth-token")" = instance-token ] || exit 8`,
+              `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+            ].join("\n"),
+          });
+          expect(fileLimits.unavailable).toBeUndefined();
+          // Unlinking never touches the user's real Keychains directory.
+          expect(yield* fs.exists(path.join(fakeKeychains, "marker"))).toBe(true);
+        }).pipe(Effect.scoped),
+    );
+
+    it.effect("skips agy on macOS when neither file token nor Keychain item exists", () =>
+      Effect.gen(function* () {
+        if ((yield* HostProcess.Platform) !== "darwin") return;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-no-keychain-" });
+        const fakeHome = path.join(root, "user-home");
+        const fakeBin = path.join(root, "bin");
+        yield* fs.makeDirectory(path.join(fakeHome, "Library", "Keychains"), { recursive: true });
+        yield* fs.makeDirectory(fakeBin, { recursive: true });
+        const securityPath = path.join(fakeBin, "security");
+        yield* fs.writeFileString(securityPath, "#!/bin/sh\nexit 44\n");
+        yield* fs.chmod(securityPath, 0o755);
+
+        const limits = yield* probeWith({
+          signedIn: false,
+          environment: { HOME: fakeHome, PATH: `${fakeBin}:/usr/bin:/bin` },
+          script: "exit 9",
+        });
         expect(limits.unavailable).toEqual({
           reason: "unsupported",
           message: "Sign in with Google to see Antigravity limits.",

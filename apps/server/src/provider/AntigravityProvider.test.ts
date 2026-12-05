@@ -1194,6 +1194,48 @@ it.layer(layerTest)("Antigravity provider snapshots", (it) => {
       expect((yield* republished)?.usageLimits).toEqual(failed);
     }),
   );
+
+  it.effect("re-reads quota immediately when the runtime version changes", () =>
+    Effect.gen(function* () {
+      const limits = {
+        checkedAt: "2026-10-09T12:01:00.000Z",
+        windows: [{ id: "gemini-5h", kind: "session", label: "Gemini · 5-hour", usedPercent: 12 }],
+      } satisfies ServerProviderUsageLimits;
+      const reads = yield* Ref.make(0);
+      const usage = yield* Ref.make<ServerProviderUsageLimits>({
+        checkedAt: "2026-10-09T12:00:00.000Z",
+        windows: [],
+        unavailable: {
+          reason: "unsupported",
+          message: "Update Antigravity to 1.5.22 or newer to see limits.",
+        },
+      });
+      const harness = yield* makeHarness({
+        probeUsage: Ref.update(reads, (count) => count + 1).pipe(Effect.andThen(Ref.get(usage))),
+      });
+      const initial = yield* harness.nextPublish(
+        (snapshot) => snapshot.usageLimits?.unavailable?.reason === "unsupported",
+      );
+      yield* harness.initialize;
+      expect((yield* initial)?.version).toBe(initializeResult.agentInfo.version);
+      expect(yield* Ref.get(reads)).toBe(1);
+
+      yield* Ref.set(usage, limits);
+      yield* Ref.set(
+        harness.probe,
+        Effect.succeed({
+          ...initializeResult,
+          agentInfo: { name: "antigravity-acp", version: "1.5.25" },
+        }),
+      );
+      const updated = yield* harness.nextPublish(
+        (snapshot) => (snapshot.usageLimits?.windows.length ?? 0) === 1,
+      );
+      yield* harness.provider.snapshot.refresh;
+      expect((yield* updated)?.usageLimits).toEqual(limits);
+      expect(yield* Ref.get(reads)).toBe(2);
+    }),
+  );
 });
 
 it.layer(makeLayerTest(true))("Antigravity periodic health checks", (it) => {
