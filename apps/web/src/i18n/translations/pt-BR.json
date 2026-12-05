@@ -644,6 +644,8 @@
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Uso",
+  "4ced1ab36d611a78": "Chave de API do Abacus",
+  "f485863761db439c": "Acesso antecipado",
   "a4656c0da1840e7b": [
     "Usar ",
     [
@@ -11779,6 +11781,7 @@
   "04c97ae61f290b83": "Os chats paralelos começam após a primeira mensagem.",
   "48b6684ebd5e0190": "Disponível quando o worktree da thread estiver configurado.",
   "f8abce94738017ae": "Falha ao compactar o contexto.",
+  "b5c3bd0f05b3cde3": "O chat não está pronto para receber entrada agora.",
   "a4207f6bc2774754": [
     [
       "count",
@@ -16063,6 +16066,7 @@
     ],
     " desativou os dados de uso do produto."
   ],
+  "0dab4506b8724bab": "Esta compilação pessoal não envia dados de uso do produto.",
   "004b2b37fbbf025e": [
     "Gerenciado por ",
     [
@@ -17374,6 +17378,7 @@
   "62464c2e857ca14f": "Falha ao copiar o caminho completo",
   "b0f0eb1ac68d5dc8": "API da área de transferência indisponível.",
   "c0da2587fc795ced": "Pré-visualizar mídia",
+  "e23a337ce7f03a2c": "Abrir no navegador do sistema",
   "ca22903258f8a238": "Abrir no navegador integrado",
   "46377bad527326ed": "Baixar",
   "ca2745d6d9c14356": [
@@ -19729,7 +19734,6 @@
     ]
   ],
   "e72703927086da32": "Copiar o snapshot exige uma conexão segura no navegador.",
-  "e23a337ce7f03a2c": "Abrir no navegador do sistema",
   "65f3b974446a77d7": "Copiar link",
   "46f3ce2313cc1fbf": "Vincular à thread",
   "3891abbe6d922b98": "Desvincular da thread",
@@ -21373,7 +21377,6 @@
   "9b06e8601b5b3727": "Copiar menção",
   "b0e67819483ba238": "Falha ao copiar a menção",
   "95acc5776c80a51d": "Abra um chat deste projeto e tente novamente.",
-  "b5c3bd0f05b3cde3": "O chat não está pronto para receber entrada agora.",
   "da538f16f19de0d3": "Carregando…",
   "4a60f865b23293c1": [
     "Pesquisar arquivos de ",
@@ -28652,6 +28655,7 @@
   "186789c94ac9930b": "Uso: período: 7 dias",
   "c84b603e23d52495": "Uso: período: 30 dias",
   "503511783615a85c": "Uso: período: 90 dias",
+  "16d641702b7cfe51": "Uso: Período: Todo o período",
   "b9dfc7a0e0eda610": "Reabrir aba fechada",
   "e18fd44f484b3828": "Pré-visualização: focar URL",
   "12d674360d35e41c": "Pré-visualização: localizar na página",
@@ -29892,6 +29896,7 @@
   "d7577da004121503": "Chave express do Gemini ou do Vertex AI. Armazenada separadamente no host.",
   "2dffea5b1668724a": "Obrigatório para o Gemini Enterprise. O Agent Platform usa quando nenhuma chave de API está definida.",
   "ffa97dd5c4bd21b8": "Região do Gemini Enterprise ou do Agent Platform.",
+  "99ad87258b426275": "Tokens (ex.: 200000 ou 200K) ou uma parcela da janela de contexto (ex.: 80%). Requer Antigravity CLI 1.5.15 ou mais recente e um modelo compatível. Deixe vazio para usar o padrão do Antigravity.",
   "30bad0c6cb77f288": "Executável ACP personalizado. Deixe vazio para selecionar automaticamente.",
   "932e463812a5ab62": "Identificador do agente no ACP Registry oficial, por exemplo 'devin'.",
   "99fa02dff9a66a37": "Executável neste ambiente. Para agentes do registro, substitui o executável da distribuição mantendo os argumentos e o ambiente dele.",
@@ -29911,6 +29916,7 @@
   "733db4a56e82c7a4": "Um token do git.cafe, usado antes de CAFE_TOKEN e do cafe login, para que o GitCafe funcione sem login na CLI.",
   "cac6fd72a138de86": "ex.: --chrome",
   "517b443f80c8d58e": "ex.: 300000",
+  "d11f6a0457220696": "ex.: 200K ou 80%",
   "f3d4fabbd2a83a79": "Opcional",
   "a2976980f358fad0": "Automático",
   "25692f9f3c0e85da": "Padrão do registro",
@@ -30753,6 +30759,7 @@
   "5c4e7c23312b0d86": "Thread de destino",
   "8b479a8cc85ec5d8": "Pesquisar threads",
   "93b04434101c9bf1": "Pesquisar em todas as threads...",
+  "96010ecd8add9d88": "Gatilhos de webhook estão desativados nesta compilação pessoal.",
   "541e21fa1e96b792": "A tarefa agendada está incompleta",
   "e27927a14d0cbb8a": "Adicione um título, um prompt, um projeto e um modelo.",
   "a401b88ac0ef40f3": "Filtro inválido",
@@ -33813,6 +33820,9 @@
   "d013fecdabd3c75f": "Iniciar novos worktrees do remoto por padrão",
   "f679a90b37c71003": "Criação",
   "c7dc5fc7033b8b8f": "Branches",
+  "d542aec75cf7fef8": "Painel do Zed",
+  "f06f5c816955746b": "Conectado. Os gastos da conta são atualizados após cada turno do Zed.",
+  "12f7fe81889885ad": "Entre para mostrar os gastos da sua conta Zed em Limites.",
   "91cc78b8513ee55c": [
     [
       "domains"
@@ -35818,6 +35828,8 @@
       "v": "v"
     }
   ],
+  "b7917ea1be8ebe18": "Créditos",
+  "5489b96fe5a60399": "Usado quando o limite semanal ou de sessão é atingido",
   "8bd6f07136317c8f": "Nenhum provedor nos ambientes selecionados informa limites de assinatura.",
   "87f5d0c61b335f38": "Veja o uso no ChatGPT com sua conta conectada.",
   "d57eef71f53204b9": "Custo",
@@ -35924,8 +35936,19 @@
       }
     ]
   ],
-  "d818fe0e2e529c56": "Estimativa da API",
+  "9220c2ad44858224": "Custo de assinatura",
+  "c9bb887ea387e440": "Tokens de assinatura",
   "5966626a3cd05f14": "Detalhes do uso sem preço",
+  "588e72a16f078090": [
+    [
+      "share"
+    ],
+    " do custo · ",
+    [
+      "credits"
+    ],
+    " créditos"
+  ],
   "a9f93d88f46da966": [
     [
       "share"
@@ -36018,8 +36041,14 @@
     ]
   ],
   "19ace67a44293eba": "Uso",
-  "735721dc1728e03f": [
-    "A estimativa da API exclui ",
+  "f144193ca84271f5": "Custo",
+  "fc41173bcd7495a4": "Participação",
+  "b4ae29a86f8a6ade": "Tokens",
+  "864081e428b1555c": "Nenhuma atividade de modelos baseados em créditos nesta janela.",
+  "49c4cd88ca4d260a": "Nenhuma atividade nesta janela.",
+  "0a492183a4c7bb3d": "Sem preço",
+  "41998a0c6a35a8cb": [
+    "A estimativa de API de assinatura exclui ",
     {
       "i": 1,
       "v": "v"
@@ -36028,12 +36057,9 @@
   ],
   "6753deea17e91bf5": "Uso compartilhado do ChatGPT",
   "b3481abb98960bd9": "Totais",
+  "d132ee90ed417b45": "Modelos de assinatura",
   "8a86175b5560c0b4": "Detalhamento",
-  "f144193ca84271f5": "Custo",
-  "fc41173bcd7495a4": "Participação",
-  "b4ae29a86f8a6ade": "Tokens",
-  "49c4cd88ca4d260a": "Nenhuma atividade nesta janela.",
-  "0a492183a4c7bb3d": "Sem preço",
+  "7175107f8f4d2524": "Modelos baseados em créditos",
   "7853bd9e23f25bb6": "Total",
   "873ae13250e5bc5c": "Todos os ambientes",
   "e051bdc6c63a0b4b": "Nenhum ambiente conectado.",
@@ -36164,6 +36190,7 @@
   "31d67745f32ff01e": "7 dias",
   "034099202926ab1d": "30 dias",
   "c641e18bae73f231": "90 dias",
+  "3ab4f889a53e08cf": "Todo o período",
   "ce090394867122c2": "Sair sem salvar? Suas alterações neste arquivo serão perdidas.",
   "b2b0196ed100a298": "Alterações não salvas",
   "e2c568e32501dd8e": "Salvo e em execução",
@@ -37062,41 +37089,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "4ced1ab36d611a78": "Chave de API do Abacus",
-  "f485863761db439c": "Acesso antecipado",
-  "0dab4506b8724bab": "Esta compilação pessoal não envia dados de uso do produto.",
-  "16d641702b7cfe51": "Uso: Período: Todo o período",
-  "99ad87258b426275": "Tokens (ex.: 200000 ou 200K) ou uma parcela da janela de contexto (ex.: 80%). Requer Antigravity CLI 1.5.15 ou mais recente e um modelo compatível. Deixe vazio para usar o padrão do Antigravity.",
-  "d11f6a0457220696": "ex.: 200K ou 80%",
-  "96010ecd8add9d88": "Gatilhos de webhook estão desativados nesta compilação pessoal.",
-  "d542aec75cf7fef8": "Painel do Zed",
-  "f06f5c816955746b": "Conectado. Os gastos da conta são atualizados após cada turno do Zed.",
-  "12f7fe81889885ad": "Entre para mostrar os gastos da sua conta Zed em Limites.",
-  "b7917ea1be8ebe18": "Créditos",
-  "5489b96fe5a60399": "Usado quando o limite semanal ou de sessão é atingido",
-  "9220c2ad44858224": "Custo de assinatura",
-  "c9bb887ea387e440": "Tokens de assinatura",
-  "588e72a16f078090": [
-    [
-      "share"
-    ],
-    " do custo · ",
-    [
-      "credits"
-    ],
-    " créditos"
-  ],
-  "864081e428b1555c": "Nenhuma atividade de modelos baseados em créditos nesta janela.",
-  "41998a0c6a35a8cb": [
-    "A estimativa de API de assinatura exclui ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " registros sem preço."
-  ],
-  "d132ee90ed417b45": "Modelos de assinatura",
-  "7175107f8f4d2524": "Modelos baseados em créditos",
-  "3ab4f889a53e08cf": "Todo o período"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }

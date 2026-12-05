@@ -639,6 +639,8 @@
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Usage",
+  "4ced1ab36d611a78": "Abacus API key",
+  "f485863761db439c": "Early Access",
   "a4656c0da1840e7b": [
     "Using ",
     [
@@ -11797,6 +11799,7 @@
   "04c97ae61f290b83": "Side chats start after the first message.",
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
   "f8abce94738017ae": "Failed to compact context.",
+  "b5c3bd0f05b3cde3": "The chat isn't ready to accept input right now.",
   "a4207f6bc2774754": [
     [
       "count",
@@ -16064,6 +16067,7 @@
     ],
     " turned off product usage data."
   ],
+  "0dab4506b8724bab": "This personal build sends no product usage data.",
   "004b2b37fbbf025e": [
     "Managed by ",
     [
@@ -17375,6 +17379,7 @@
   "62464c2e857ca14f": "Failed to copy full path",
   "b0f0eb1ac68d5dc8": "Clipboard API unavailable.",
   "c0da2587fc795ced": "Preview media",
+  "e23a337ce7f03a2c": "Open in system browser",
   "ca22903258f8a238": "Open in integrated browser",
   "46377bad527326ed": "Download",
   "ca2745d6d9c14356": [
@@ -19746,7 +19751,6 @@
     ]
   ],
   "e72703927086da32": "Snapshot copying requires a secure browser connection.",
-  "e23a337ce7f03a2c": "Open in system browser",
   "65f3b974446a77d7": "Copy Link",
   "46f3ce2313cc1fbf": "Link to thread",
   "3891abbe6d922b98": "Unlink from thread",
@@ -21386,7 +21390,6 @@
   "9b06e8601b5b3727": "Copy mention",
   "b0e67819483ba238": "Failed to copy mention",
   "95acc5776c80a51d": "Open a chat for this project and try again.",
-  "b5c3bd0f05b3cde3": "The chat isn't ready to accept input right now.",
   "da538f16f19de0d3": "Loading…",
   "4a60f865b23293c1": [
     "Search ",
@@ -28684,6 +28687,7 @@
   "186789c94ac9930b": "Usage: Period: 7 days",
   "c84b603e23d52495": "Usage: Period: 30 days",
   "503511783615a85c": "Usage: Period: 90 days",
+  "16d641702b7cfe51": "Usage: Period: All time",
   "b9dfc7a0e0eda610": "Reopen Closed Tab",
   "e18fd44f484b3828": "Preview: Focus URL",
   "12d674360d35e41c": "Preview: Find on Page",
@@ -29921,6 +29925,7 @@
   "d7577da004121503": "Gemini or Vertex AI express key. Stored separately on the host.",
   "2dffea5b1668724a": "Required for Gemini Enterprise. Agent Platform uses it when no API key is set.",
   "ffa97dd5c4bd21b8": "Region for Gemini Enterprise or Agent Platform.",
+  "99ad87258b426275": "Tokens (e.g. 200000 or 200K) or a share of the context window (e.g. 80%). Needs Antigravity CLI 1.5.15 or newer and a supported model. Leave empty to use Antigravity's default.",
   "30bad0c6cb77f288": "Custom ACP executable. Leave empty to select automatically.",
   "932e463812a5ab62": "Agent identifier from the official ACP Registry, for example 'devin'.",
   "99fa02dff9a66a37": "Executable on this environment. For registry agents, this overrides the distribution executable while keeping its arguments and environment.",
@@ -29940,6 +29945,7 @@
   "733db4a56e82c7a4": "A git.cafe token, used before CAFE_TOKEN and the cafe login, so GitCafe works without the CLI signed in.",
   "cac6fd72a138de86": "e.g. --chrome",
   "517b443f80c8d58e": "e.g. 300000",
+  "d11f6a0457220696": "e.g. 200K or 80%",
   "f3d4fabbd2a83a79": "Optional",
   "a2976980f358fad0": "Automatic",
   "25692f9f3c0e85da": "Registry default",
@@ -30786,6 +30792,7 @@
   "5c4e7c23312b0d86": "Destination thread",
   "8b479a8cc85ec5d8": "Search threads",
   "93b04434101c9bf1": "Search all threads...",
+  "96010ecd8add9d88": "Webhook triggers are turned off in this personal build.",
   "541e21fa1e96b792": "Scheduled task is incomplete",
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
   "a401b88ac0ef40f3": "Invalid filter",
@@ -33860,6 +33867,9 @@
   "d013fecdabd3c75f": "Start new worktrees from remote by default",
   "f679a90b37c71003": "Creation",
   "c7dc5fc7033b8b8f": "Branches",
+  "d542aec75cf7fef8": "Zed dashboard",
+  "f06f5c816955746b": "Connected. Account spend refreshes after each Zed turn.",
+  "12f7fe81889885ad": "Sign in to show your Zed account spend in Limits.",
   "91cc78b8513ee55c": [
     [
       "domains"
@@ -35868,6 +35878,8 @@
       "v": "v"
     }
   ],
+  "b7917ea1be8ebe18": "Credits",
+  "5489b96fe5a60399": "Used when weekly or session limit is reached",
   "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account.",
   "d57eef71f53204b9": "Cost",
@@ -35974,8 +35986,19 @@
       }
     ]
   ],
-  "d818fe0e2e529c56": "API estimate",
+  "9220c2ad44858224": "Subscription cost",
+  "c9bb887ea387e440": "Subscription tokens",
   "5966626a3cd05f14": "Unpriced usage details",
+  "588e72a16f078090": [
+    [
+      "share"
+    ],
+    " of cost · ",
+    [
+      "credits"
+    ],
+    " credits"
+  ],
   "a9f93d88f46da966": [
     [
       "share"
@@ -36068,8 +36091,14 @@
     ]
   ],
   "19ace67a44293eba": "Usage",
-  "735721dc1728e03f": [
-    "API estimate excludes ",
+  "f144193ca84271f5": "Cost",
+  "fc41173bcd7495a4": "Share",
+  "b4ae29a86f8a6ade": "Tokens",
+  "864081e428b1555c": "No credit-based model activity in this window.",
+  "49c4cd88ca4d260a": "No activity in this window.",
+  "0a492183a4c7bb3d": "Unpriced",
+  "41998a0c6a35a8cb": [
+    "Subscription API estimate excludes ",
     {
       "i": 1,
       "v": "v"
@@ -36078,12 +36107,9 @@
   ],
   "6753deea17e91bf5": "ChatGPT shared usage",
   "b3481abb98960bd9": "Totals",
+  "d132ee90ed417b45": "Subscription models",
   "8a86175b5560c0b4": "Breakdown",
-  "f144193ca84271f5": "Cost",
-  "fc41173bcd7495a4": "Share",
-  "b4ae29a86f8a6ade": "Tokens",
-  "49c4cd88ca4d260a": "No activity in this window.",
-  "0a492183a4c7bb3d": "Unpriced",
+  "7175107f8f4d2524": "Credit-based models",
   "7853bd9e23f25bb6": "Total",
   "873ae13250e5bc5c": "All environments",
   "e051bdc6c63a0b4b": "No environments connected.",
@@ -36213,6 +36239,7 @@
   "31d67745f32ff01e": "7 days",
   "034099202926ab1d": "30 days",
   "c641e18bae73f231": "90 days",
+  "3ab4f889a53e08cf": "All time",
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
   "b2b0196ed100a298": "Unsaved changes",
   "e2c568e32501dd8e": "Saved and running",
@@ -37114,41 +37141,5 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide",
-  "4ced1ab36d611a78": "Abacus API key",
-  "f485863761db439c": "Early Access",
-  "0dab4506b8724bab": "This personal build sends no product usage data.",
-  "16d641702b7cfe51": "Usage: Period: All time",
-  "99ad87258b426275": "Tokens (e.g. 200000 or 200K) or a share of the context window (e.g. 80%). Needs Antigravity CLI 1.5.15 or newer and a supported model. Leave empty to use Antigravity's default.",
-  "d11f6a0457220696": "e.g. 200K or 80%",
-  "96010ecd8add9d88": "Webhook triggers are turned off in this personal build.",
-  "d542aec75cf7fef8": "Zed dashboard",
-  "f06f5c816955746b": "Connected. Account spend refreshes after each Zed turn.",
-  "12f7fe81889885ad": "Sign in to show your Zed account spend in Limits.",
-  "b7917ea1be8ebe18": "Credits",
-  "5489b96fe5a60399": "Used when weekly or session limit is reached",
-  "9220c2ad44858224": "Subscription cost",
-  "c9bb887ea387e440": "Subscription tokens",
-  "588e72a16f078090": [
-    [
-      "share"
-    ],
-    " of cost · ",
-    [
-      "credits"
-    ],
-    " credits"
-  ],
-  "864081e428b1555c": "No credit-based model activity in this window.",
-  "41998a0c6a35a8cb": [
-    "Subscription API estimate excludes ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " unpriced records."
-  ],
-  "d132ee90ed417b45": "Subscription models",
-  "7175107f8f4d2524": "Credit-based models",
-  "3ab4f889a53e08cf": "All time"
+  "f105ebba00bd4f07": "Could not start a review guide"
 }

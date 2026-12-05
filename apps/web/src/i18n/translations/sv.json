@@ -643,6 +643,8 @@
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Ärenden",
   "883cb1fd1467ce6f": "Användning",
+  "4ced1ab36d611a78": "Abacus API-nyckel",
+  "f485863761db439c": "Tidig åtkomst",
   "a4656c0da1840e7b": [
     [
       "names"
@@ -11782,6 +11784,7 @@
   "04c97ae61f290b83": "Sidochattar startar efter det första meddelandet.",
   "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
   "f8abce94738017ae": "Det gick inte att komprimera kontexten.",
+  "b5c3bd0f05b3cde3": "Chatten kan inte ta emot inmatning just nu.",
   "a4207f6bc2774754": [
     [
       "count",
@@ -16049,6 +16052,7 @@
     ],
     " har stängt av produktanvändningsdata."
   ],
+  "0dab4506b8724bab": "Denna personliga version skickar ingen produktanvändningsdata.",
   "004b2b37fbbf025e": [
     "Hanteras av ",
     [
@@ -17360,6 +17364,7 @@
   "62464c2e857ca14f": "Det gick inte att kopiera den fullständiga sökvägen",
   "b0f0eb1ac68d5dc8": "Urklipps-API:t är inte tillgängligt.",
   "c0da2587fc795ced": "Förhandsvisa media",
+  "e23a337ce7f03a2c": "Öppna i systemets webbläsare",
   "ca22903258f8a238": "Öppna i den integrerade webbläsaren",
   "46377bad527326ed": "Ladda ned",
   "ca2745d6d9c14356": [
@@ -19724,7 +19729,6 @@
     ]
   ],
   "e72703927086da32": "Kopiering av ögonblicksbilder kräver en säker webbläsaranslutning.",
-  "e23a337ce7f03a2c": "Öppna i systemets webbläsare",
   "65f3b974446a77d7": "Kopiera länk",
   "46f3ce2313cc1fbf": "Länka till tråd",
   "3891abbe6d922b98": "Ta bort länk från tråd",
@@ -21366,7 +21370,6 @@
   "9b06e8601b5b3727": "Kopiera omnämnande",
   "b0e67819483ba238": "Det gick inte att kopiera omnämnandet",
   "95acc5776c80a51d": "Öppna en chatt för det här projektet och försök igen.",
-  "b5c3bd0f05b3cde3": "Chatten kan inte ta emot inmatning just nu.",
   "da538f16f19de0d3": "Läser in…",
   "4a60f865b23293c1": [
     "Sök filer i ",
@@ -28650,6 +28653,7 @@
   "186789c94ac9930b": "Användning: period: 7 dagar",
   "c84b603e23d52495": "Användning: period: 30 dagar",
   "503511783615a85c": "Användning: period: 90 dagar",
+  "16d641702b7cfe51": "Användning: Period: Hela tiden",
   "b9dfc7a0e0eda610": "Öppna stängd flik igen",
   "e18fd44f484b3828": "Förhandsvisning: fokusera URL",
   "12d674360d35e41c": "Förhandsvisning: sök på sidan",
@@ -29896,6 +29900,7 @@
   "d7577da004121503": "Express-nyckel för Gemini eller Vertex AI. Lagras separat på värden.",
   "2dffea5b1668724a": "Krävs för Gemini Enterprise. Agent Platform använder den när ingen API-nyckel är angiven.",
   "ffa97dd5c4bd21b8": "Region för Gemini Enterprise eller Agent Platform.",
+  "99ad87258b426275": "Tokens (t.ex. 200000 eller 200K) eller en andel av kontextfönstret (t.ex. 80%). Kräver Antigravity CLI 1.5.15 eller nyare och en modell som stöds. Lämna tomt för att använda Antigravitys standardvärde.",
   "30bad0c6cb77f288": "Anpassad ACP-körbar fil. Lämna tomt för att välja automatiskt.",
   "932e463812a5ab62": "Agent-ID från det officiella ACP-registret, till exempel 'devin'.",
   "99fa02dff9a66a37": "Körbar fil i den här miljön. För agenter från registret åsidosätter den distributionens körbara fil men behåller dess argument och miljö.",
@@ -29915,6 +29920,7 @@
   "733db4a56e82c7a4": "En git.cafe-token som används före CAFE_TOKEN och cafe-inloggningen, så att GitCafe fungerar utan att CLI:t är inloggat.",
   "cac6fd72a138de86": "t.ex. --chrome",
   "517b443f80c8d58e": "t.ex. 300000",
+  "d11f6a0457220696": "t.ex. 200K eller 80%",
   "f3d4fabbd2a83a79": "Valfritt",
   "a2976980f358fad0": "Automatiskt",
   "25692f9f3c0e85da": "Registrets standard",
@@ -30745,6 +30751,7 @@
   "5c4e7c23312b0d86": "Måltråd",
   "8b479a8cc85ec5d8": "Sök trådar",
   "93b04434101c9bf1": "Sök bland alla trådar...",
+  "96010ecd8add9d88": "Webhook-utlösare är avstängda i denna personliga version.",
   "541e21fa1e96b792": "Den schemalagda uppgiften är ofullständig",
   "e27927a14d0cbb8a": "Lägg till en titel, prompt, ett projekt och en modell.",
   "a401b88ac0ef40f3": "Ogiltigt filter",
@@ -33809,6 +33816,9 @@
   "d013fecdabd3c75f": "Starta nya worktrees från fjärrgrenen som standard",
   "f679a90b37c71003": "Skapande",
   "c7dc5fc7033b8b8f": "Grenar",
+  "d542aec75cf7fef8": "Zed-instrumentpanel",
+  "f06f5c816955746b": "Ansluten. Kontoutgifterna uppdateras efter varje Zed-omgång.",
+  "12f7fe81889885ad": "Logga in för att visa dina Zed-kontoutgifter under Gränser.",
   "91cc78b8513ee55c": [
     [
       "domains"
@@ -35817,6 +35827,8 @@
       "v": "v"
     }
   ],
+  "b7917ea1be8ebe18": "Krediter",
+  "5489b96fe5a60399": "Används när vecko- eller sessionsgränsen har nåtts",
   "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "87f5d0c61b335f38": "Visa användning i ChatGPT med ditt anslutna konto.",
   "d57eef71f53204b9": "Kostnad",
@@ -35909,8 +35921,19 @@
       }
     ]
   ],
-  "d818fe0e2e529c56": "API-uppskattning",
+  "9220c2ad44858224": "Prenumerationskostnad",
+  "c9bb887ea387e440": "Prenumerationstokens",
   "5966626a3cd05f14": "Detaljer om användning utan pris",
+  "588e72a16f078090": [
+    [
+      "share"
+    ],
+    " av kostnaden · ",
+    [
+      "credits"
+    ],
+    " krediter"
+  ],
   "a9f93d88f46da966": [
     [
       "share"
@@ -35995,22 +36018,25 @@
     ]
   ],
   "19ace67a44293eba": "Användning",
-  "735721dc1728e03f": [
-    "API-uppskattningen utesluter ",
+  "f144193ca84271f5": "Kostnad",
+  "fc41173bcd7495a4": "Andel",
+  "b4ae29a86f8a6ade": "Token",
+  "864081e428b1555c": "Ingen kreditbaserad modellaktivitet under detta fönster.",
+  "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
+  "0a492183a4c7bb3d": "Utan pris",
+  "41998a0c6a35a8cb": [
+    "Prenumerationens API-uppskattning utesluter ",
     {
       "i": 1,
       "v": "v"
     },
-    " poster utan pris."
+    " oprissatta poster."
   ],
   "6753deea17e91bf5": "Delad användning i ChatGPT",
   "b3481abb98960bd9": "Totalt",
+  "d132ee90ed417b45": "Prenumerationsmodeller",
   "8a86175b5560c0b4": "Fördelning",
-  "f144193ca84271f5": "Kostnad",
-  "fc41173bcd7495a4": "Andel",
-  "b4ae29a86f8a6ade": "Token",
-  "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
-  "0a492183a4c7bb3d": "Utan pris",
+  "7175107f8f4d2524": "Kreditbaserade modeller",
   "7853bd9e23f25bb6": "Totalt",
   "873ae13250e5bc5c": "Alla miljöer",
   "e051bdc6c63a0b4b": "Inga miljöer anslutna.",
@@ -36141,6 +36167,7 @@
   "31d67745f32ff01e": "7 dagar",
   "034099202926ab1d": "30 dagar",
   "c641e18bae73f231": "90 dagar",
+  "3ab4f889a53e08cf": "Hela tiden",
   "ce090394867122c2": "Lämna utan att spara? Dina ändringar i filen går förlorade.",
   "b2b0196ed100a298": "Osparade ändringar",
   "e2c568e32501dd8e": "Sparad och körs",
@@ -37027,41 +37054,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "4ced1ab36d611a78": "Abacus API-nyckel",
-  "f485863761db439c": "Tidig åtkomst",
-  "0dab4506b8724bab": "Denna personliga version skickar ingen produktanvändningsdata.",
-  "16d641702b7cfe51": "Användning: Period: Hela tiden",
-  "99ad87258b426275": "Tokens (t.ex. 200000 eller 200K) eller en andel av kontextfönstret (t.ex. 80%). Kräver Antigravity CLI 1.5.15 eller nyare och en modell som stöds. Lämna tomt för att använda Antigravitys standardvärde.",
-  "d11f6a0457220696": "t.ex. 200K eller 80%",
-  "96010ecd8add9d88": "Webhook-utlösare är avstängda i denna personliga version.",
-  "d542aec75cf7fef8": "Zed-instrumentpanel",
-  "f06f5c816955746b": "Ansluten. Kontoutgifterna uppdateras efter varje Zed-omgång.",
-  "12f7fe81889885ad": "Logga in för att visa dina Zed-kontoutgifter under Gränser.",
-  "b7917ea1be8ebe18": "Krediter",
-  "5489b96fe5a60399": "Används när vecko- eller sessionsgränsen har nåtts",
-  "9220c2ad44858224": "Prenumerationskostnad",
-  "c9bb887ea387e440": "Prenumerationstokens",
-  "588e72a16f078090": [
-    [
-      "share"
-    ],
-    " av kostnaden · ",
-    [
-      "credits"
-    ],
-    " krediter"
-  ],
-  "864081e428b1555c": "Ingen kreditbaserad modellaktivitet under detta fönster.",
-  "41998a0c6a35a8cb": [
-    "Prenumerationens API-uppskattning utesluter ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " oprissatta poster."
-  ],
-  "d132ee90ed417b45": "Prenumerationsmodeller",
-  "7175107f8f4d2524": "Kreditbaserade modeller",
-  "3ab4f889a53e08cf": "Hela tiden"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }
