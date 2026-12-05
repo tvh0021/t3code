@@ -238,13 +238,23 @@ gone, and every mobile client now gets v6 without ChatLLM.
 
 **Now.** Limits shows reset countdowns for ChatLLM and Zed besides upstream's
 providers. Antigravity limits come from upstream's `agy usage --json` probe
-(requires `agy >= 1.5.22`), with fork-ordered Gemini and shared "Claude & GPT"
-windows (`displayLimitWindows`). ChatLLM shows monthly compute points. Zed shows
+(requires `agy >= 1.5.22`), supporting both per-instance `antigravity-oauth-token`
+files and macOS login Keychain sign-ins, with fork-ordered Gemini and shared
+"Claude & GPT" windows (`displayLimitWindows`). ChatLLM shows monthly compute points. Zed shows
 `$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances an ended
 billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
+- 0.18.2 (AG-QUOTA-003): on macOS, `agy 1.5.x` authenticates through the login
+  Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
+  absent while `usage-home` hid `$HOME/Library/Keychains`. When the file token
+  is missing on macOS, `antigravityUsageLimits.ts` checks Keychain metadata via
+  `security find-generic-password -s gemini -a antigravity` (without `-w` or `-g`)
+  and symlinks `usage-home/Library/Keychains` to `$HOME/Library/Keychains`,
+  unlinking it whenever a per-instance file token exists or on sign-out.
+  `AntigravityProvider.ts` bypasses the 5-minute usage refresh throttle when
+  the observed runtime version changes.
 - 0.18.1: adopted upstream's `agy usage --json` probe in
   `antigravityUsageLimits.ts` (requires `agy >= 1.5.22`). Server normalization
   in `makeUsageLimits` sorts windows by window kind then ID, while the Limits

@@ -6,6 +6,10 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.18.2 (2026-12-05)
+
+- Issue: Antigravity usage limits stayed hidden on macOS after updating to agy 1.5.25 → Fix: detect macOS Keychain sign-ins, link `Library/Keychains` inside `usage-home` when no file token exists, and re-read quota when the runtime version changes (AG-QUOTA-003)
+
 ### 0.18.1 (2026-12-05)
 
 - Upstream sync: merged upstream dd0bf5244c (v0.1.14-nightly.20261205.5748)

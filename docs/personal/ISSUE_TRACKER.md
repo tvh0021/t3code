@@ -42,6 +42,7 @@ Done when: the held reply and the next reply render as separate messages, or the
 
 ## Resolved
 
+- **AG-QUOTA-003** (0.18.2): Antigravity limits stayed hidden on macOS 1.5.25. Cause: agy uses Keychain, not token files. Fix: link Keychains and re-read on version updates.
 - **AG-BG-001** (0.16.1): Antigravity threads stalled after backgrounding a command. Cause: Antigravity holds the task's end until the next prompt. Fix: watch its database, resume once. Superseded in 0.16.2 by upstream's native background-work continuation (keeping the `stalled` DB lookup).
 - **USAGE-009** (0.16.0): Codex credits disappeared or reached incorrect turns. Cause: lost snapshots and token-time ordering. Fix: preserve snapshots, order by snapshot time, refresh caches.
 
