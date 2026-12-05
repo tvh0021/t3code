@@ -6,6 +6,10 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.18.1 (2026-12-05)
+
+- Upstream sync: merged upstream dd0bf5244c (v0.1.14-nightly.20261205.5748)
+
 ### 0.18.0 (2026-11-29)
 
 - New feature: added an Antigravity instance setting, "Auto-compact after", that sets how many tokens or what share of the context window triggers auto-compaction (Antigravity CLI 1.5.15+)

@@ -245,7 +245,7 @@ billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
-- 2026-12-05 sync (Option B): adopted upstream's `agy usage --json` probe in
+- 0.18.1: adopted upstream's `agy usage --json` probe in
   `antigravityUsageLimits.ts` (requires `agy >= 1.5.22`). Server normalization
   in `makeUsageLimits` sorts windows by window kind then ID, while the Limits
   view applies fork Gemini-first grouping through `displayLimitWindows`. Dropped
@@ -285,6 +285,10 @@ billing period by calendar months and rereads spend once.
   `zedSpendToUsageLimits` rolls an ended period forward by calendar months.
   When the cached period ends, the next status probe also rereads spend once
   per period end (`endedZedPeriod` in `ZedDriver`), which is still not polling.
+
+**Removed.** In 0.18.1, the fork's direct `v1internal` Antigravity quota probe,
+CLIProxyAPI Antigravity hub quota reads, and server `@napi-rs/keyring`
+dependency gave way to upstream's `agy usage --json` probe.
 
 ## Antigravity
 

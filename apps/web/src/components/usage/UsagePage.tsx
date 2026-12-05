@@ -842,7 +842,8 @@ function UsageOverview({
                   </PopoverTrigger>
                   <PopoverPopup side="top" tooltipStyle>
                     <T>
-                      Subscription API estimate excludes <Var>{unpricedShare}</Var> unpriced records.
+                      Subscription API estimate excludes <Var>{unpricedShare}</Var> unpriced
+                      records.
                     </T>
                   </PopoverPopup>
                 </Popover>

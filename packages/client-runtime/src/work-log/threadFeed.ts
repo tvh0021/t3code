@@ -310,7 +310,7 @@ export function workEntryRowLabel(
 /** The command, path, or tool name behind a row whose primary text is the agent's intent. */
 export function workEntryIntentDetail(
   entry: WorkLogPresentationEntry,
-  resolve: MessageResolver = m,
+  resolve: M = mFallback,
 ): string | null {
   return workEntryIntent(entry) === undefined ? null : workEntryActionLabel(entry, false, resolve);
 }
@@ -318,7 +318,7 @@ export function workEntryIntentDetail(
 function workEntryActionLabel(
   entry: WorkLogPresentationEntry,
   expanded: boolean,
-  resolve: MessageResolver = m,
+  resolve: M = mFallback,
 ): string {
   if (entry.itemType === "fork") return entry.label;
   if (expanded && entry.itemType === "reasoning")
