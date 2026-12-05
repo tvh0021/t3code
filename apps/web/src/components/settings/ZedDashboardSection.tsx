@@ -21,11 +21,11 @@ export function ZedDashboardSection({
   if (!connect) return null;
   return (
     <SettingsRow
-      title={gt("Zed dashboard")}
+      title={gt`Zed dashboard`}
       description={
         connected
-          ? gt("Connected. Account spend refreshes after each Zed turn.")
-          : gt("Sign in to show your Zed account spend in Limits.")
+          ? gt`Connected. Account spend refreshes after each Zed turn.`
+          : gt`Sign in to show your Zed account spend in Limits.`
       }
       control={
         <Button
@@ -39,7 +39,7 @@ export function ZedDashboardSection({
               .finally(() => setBusy(false));
           }}
         >
-          {connected ? gt("Reconnect") : gt("Connect")}
+          {connected ? gt`Reconnect` : gt`Connect`}
         </Button>
       }
     />
