@@ -2027,17 +2027,19 @@ export const make = Effect.gen(function* () {
       }
     }
 
-    const correctedFilesByDir = filesByDir.map((files) =>
-      files.map((file) => {
-        const replaced =
-          file.cached === undefined ? undefined : replacedCachedEntries.get(file.cached);
-        const records =
-          replaced !== undefined && file.records === file.cached!.records
-            ? replaced.records
-            : correctedBatch(file.records);
-        return records === file.records ? file : { ...file, records };
-      }),
-    );
+    const correctedFilesByDir = resolvedAny
+      ? filesByDir.map((files) =>
+          files.map((file) => {
+            const replaced =
+              file.cached === undefined ? undefined : replacedCachedEntries.get(file.cached);
+            const records =
+              replaced !== undefined && file.records === file.cached!.records
+                ? replaced.records
+                : correctedBatch(file.records);
+            return records === file.records ? file : { ...file, records };
+          }),
+        )
+      : filesByDir;
 
     const reconciledFilesByDir = reconcileCodexCreditUsageByHome(scannedDirs, correctedFilesByDir);
     const allFiles: DirFileEntry[] = [];
