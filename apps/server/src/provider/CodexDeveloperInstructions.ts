@@ -52,6 +52,7 @@ export function buildCodexAdditionalContext(
       t3OrchestrationSections({
         subagent: availability.subagent,
         nativeSubagents: availability.nativeSubagents,
+        themeRouting: true,
       }).map((section, index) => [
         `t3_code_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },

@@ -21,11 +21,14 @@ import {
 } from "@t3tools/provider-acp/server/clientPolicy";
 import type {
   AcpAdapterV2Flavor,
+  AcpApprovalPresentation,
   AcpPromptSteerBoundary,
 } from "@t3tools/provider-acp/server/adapter";
 import { parseElicitationForm } from "@t3tools/provider-acp/server/elicitationForm";
 import {
   extractMcpToolCallIdentity,
+  extractPermissionFilePaths,
+  type AcpPermissionRequest,
   type AcpToolCallState,
 } from "@t3tools/provider-acp/server/runtimeModel";
 
@@ -607,6 +610,30 @@ function withSentRawInputPaths(sent: unknown, bounded: unknown): unknown {
   return { ...bounded, ...paths };
 }
 
+/** Keeps an in-flight command untruncated until `normalizeAntigravityToolCall` saves it for approval cards. */
+function withSentPendingCommand(
+  sent: unknown,
+  bounded: unknown,
+  status: EffectAcpSchema.ToolCallStatus | null | undefined,
+): unknown {
+  if (
+    status === "completed" ||
+    status === "failed" ||
+    !Predicate.isObject(sent) ||
+    !Predicate.isObject(bounded)
+  ) {
+    return bounded;
+  }
+  const command = firstNonBlankString(sent, ANTIGRAVITY_COMMAND_INPUT_KEYS);
+  if (command === undefined) return bounded;
+  for (const key of ANTIGRAVITY_COMMAND_INPUT_KEYS) {
+    if (sent[key] === command) {
+      return bounded[key] === command ? bounded : { ...bounded, [key]: command };
+    }
+  }
+  return bounded;
+}
+
 export function normalizeAntigravitySessionUpdate(
   notification: EffectAcpSchema.SessionNotification,
 ): EffectAcpSchema.SessionNotification {
@@ -619,7 +646,8 @@ export function normalizeAntigravitySessionUpdate(
     const decoded = Option.getOrUndefined(
       decodeToolCallContent(sanitizeToolValue(entry, contentBudget, 0)),
     );
-    const kept = decoded === undefined ? [] : [decoded];
+    // ACP v1 subagent `session` content has no compat shape; drop it as before v1.35.
+    const kept = decoded === undefined || decoded.type === "session" ? [] : [decoded];
     // The size limits may drop an entry or cut its path; what is left is not the whole change.
     return namesSamePaths({ content: [entry] }, { content: kept })
       ? kept
@@ -633,9 +661,13 @@ export function normalizeAntigravitySessionUpdate(
       ...(typeof update.title === "string" ? { title: boundText(update.title) } : {}),
       ...(update.rawInput !== undefined
         ? {
-            rawInput: withSentRawInputPaths(
+            rawInput: withSentPendingCommand(
               update.rawInput,
-              sanitizeAntigravityToolPayload(withoutT3McpToolSummary(update)),
+              withSentRawInputPaths(
+                update.rawInput,
+                sanitizeAntigravityToolPayload(withoutT3McpToolSummary(update)),
+              ),
+              update.status,
             ),
           }
         : {}),
@@ -794,6 +826,110 @@ function antigravityToolLabel(data: Record<string, unknown>): string | undefined
     return copyBoundedText(
       label.length > TOOL_LABEL_LIMIT ? `${label.slice(0, TOOL_LABEL_LIMIT - 3)}...` : label,
     );
+
+const ANTIGRAVITY_COMMAND_INPUT_KEYS = [
+  "CommandLine",
+  "command_line",
+  "commandLine",
+  "command",
+] as const;
+const ANTIGRAVITY_COMMAND_OUTPUT_KEYS = ["commandLine", "command_line"] as const;
+const ANTIGRAVITY_EDIT_PATH_KEYS = [
+  "TargetFile",
+  "target_file",
+  "AbsolutePath",
+  "absolute_path",
+  "Path",
+] as const;
+const ANTIGRAVITY_READ_PATH_KEYS = [
+  "AbsolutePath",
+  "absolute_path",
+  "Path",
+  "File",
+  "DirectoryPath",
+] as const;
+
+function firstNonBlankString(record: unknown, keys: ReadonlyArray<string>): string | undefined {
+  if (!Predicate.isObject(record) || Array.isArray(record)) return undefined;
+  for (const key of keys) {
+    const value = (record as Record<string, unknown>)[key];
+    if (typeof value === "string" && value.trim().length > 0) return value;
+  }
+  return undefined;
+}
+
+/** Extracts Antigravity's native command string verbatim, skipping blank aliases. */
+export function extractAntigravityCommand(
+  toolCall: Pick<AcpToolCallState, "command"> & {
+    readonly data: { readonly rawInput?: unknown; readonly rawOutput?: unknown };
+  },
+): string | undefined {
+  return (
+    firstNonBlankString(toolCall.data.rawInput, ANTIGRAVITY_COMMAND_INPUT_KEYS) ??
+    firstNonBlankString(toolCall.data.rawOutput, ANTIGRAVITY_COMMAND_OUTPUT_KEYS) ??
+    (typeof toolCall.command === "string" && toolCall.command.trim().length > 0
+      ? toolCall.command
+      : undefined)
+  );
+}
+
+function isTruncatedPrefixOf(candidate: string, full: string): boolean {
+  if (!candidate.endsWith(COMMAND_LINE_TRUNCATED)) return false;
+  const head = candidate.slice(0, -COMMAND_LINE_TRUNCATED.length);
+  return head.length > 0 && full.startsWith(head);
+}
+
+function isEmptyRecord(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  );
+}
+
+/** Surfaces Antigravity's native command and file-path fields in approval cards without truncation. */
+export function antigravityApprovalPresentation(
+  request: EffectAcpSchema.RequestPermissionRequest,
+  parsed: AcpPermissionRequest,
+  tracked?: AcpToolCallState,
+): AcpApprovalPresentation | undefined {
+  if (
+    request.subject?.type === "command" &&
+    typeof request.subject.command === "string" &&
+    request.subject.command.trim().length > 0
+  ) {
+    return undefined;
+  }
+  const requestCommand = extractAntigravityCommand({
+    data: { rawInput: request.toolCall.rawInput, rawOutput: request.toolCall.rawOutput },
+  });
+  const requestHasExplicitRawInput =
+    request.toolCall.rawInput !== undefined && !isEmptyRecord(request.toolCall.rawInput);
+  const command =
+    tracked?.approvalCommand !== undefined &&
+    (requestCommand !== undefined
+      ? isTruncatedPrefixOf(requestCommand, tracked.approvalCommand)
+      : !requestHasExplicitRawInput)
+      ? tracked.approvalCommand
+      : requestCommand;
+  if (command !== undefined) {
+    return { prompt: command };
+  }
+  if (
+    (parsed.kind === "edit" || parsed.kind === "delete" || parsed.kind === "move") &&
+    extractPermissionFilePaths(request.toolCall).length === 0
+  ) {
+    const path = firstNonBlankString(request.toolCall.rawInput, ANTIGRAVITY_EDIT_PATH_KEYS);
+    if (path !== undefined) {
+      return { prompt: path };
+    }
+  }
+  if (parsed.kind === "read" && extractPermissionFilePaths(request.toolCall).length === 0) {
+    const path = firstNonBlankString(request.toolCall.rawInput, ANTIGRAVITY_READ_PATH_KEYS);
+    if (path !== undefined) {
+      return { prompt: `Read ${path}` };
+    }
   }
   return undefined;
 }
@@ -802,17 +938,18 @@ export function normalizeAntigravityToolCall(
   toolCall: AcpToolCallState,
   readPreEditFile = readAntigravityPreEditFile,
 ): AcpToolCallState {
+  const { approvalCommand: previousApprovalCommand, ...baseToolCall } = toolCall;
   const input = Option.getOrUndefined(decodeNativeToolFields(toolCall.data.rawInput));
   const output = Option.getOrUndefined(decodeNativeToolFields(toolCall.data.rawOutput));
+  const rawCommand =
+    firstNonBlankString(toolCall.data.rawInput, ANTIGRAVITY_COMMAND_INPUT_KEYS) ??
+    firstNonBlankString(toolCall.data.rawOutput, ANTIGRAVITY_COMMAND_OUTPUT_KEYS);
   const nativeCommand =
-    input?.CommandLine ??
-    input?.command_line ??
-    input?.commandLine ??
-    input?.command ??
-    output?.commandLine ??
-    output?.command_line ??
-    toolCall.command;
-  const command = nativeCommand?.trim() ? boundCommandLine(nativeCommand.trim()) : undefined;
+    rawCommand ??
+    (typeof toolCall.command === "string" && toolCall.command.trim().length > 0
+      ? toolCall.command
+      : undefined);
+  const command = nativeCommand ? boundCommandLine(nativeCommand.trim()) : undefined;
   const nativeCwd =
     input?.Cwd ??
     input?.WorkingDirectory ??
@@ -875,11 +1012,24 @@ export function normalizeAntigravityToolCall(
     exitCode !== 0
       ? "failed"
       : toolCall.status;
+  const approvalCommand =
+    status === "completed" || status === "failed"
+      ? undefined
+      : rawCommand !== undefined &&
+          (previousApprovalCommand === undefined ||
+            !isTruncatedPrefixOf(rawCommand, previousApprovalCommand))
+        ? rawCommand
+        : rawCommand === undefined &&
+            toolCall.data.rawInput !== undefined &&
+            !isEmptyRecord(toolCall.data.rawInput)
+          ? undefined
+          : previousApprovalCommand;
   const normalized: AcpToolCallState = {
-    ...toolCall,
+    ...baseToolCall,
     ...(status !== undefined ? { status } : {}),
     ...(kind !== undefined ? { kind } : {}),
     ...(command !== undefined ? { command } : {}),
+    ...(approvalCommand !== undefined ? { approvalCommand } : {}),
     ...(toolCall.title !== undefined ? { title: boundText(toolCall.title) } : {}),
     ...(label !== undefined ? { label } : {}),
     ...(command !== undefined
@@ -1204,14 +1354,21 @@ export function antigravitySubagentOutput(toolCall: AcpToolCallState): string | 
  */
 export function createAntigravityPromptSteerBoundary(): AcpPromptSteerBoundary {
   let replyOpen = false;
+  // The first reply after a steer that ends in text answers it; later tool calls must not fold it.
+  let answeringSteer = false;
+  let replyEndsInText = false;
+  // That answer is final, so the adapter no longer reports it as a reply a new steer follows.
+  let answeredSteer = false;
   return {
     onSteerQueued: ({ previousPromptSettled, hasPendingSteers, hasAssistantReply }) => {
-      if (!replyOpen && !hasPendingSteers && hasAssistantReply) {
+      if (!replyOpen && !hasPendingSteers && (hasAssistantReply || answeredSteer)) {
+        answeringSteer = true;
         return "finalize_prior_reply";
       }
       if (replyOpen || hasPendingSteers || !previousPromptSettled) {
         return "defer";
       }
+      answeringSteer = true;
       return "none";
     },
     onSessionUpdate: ({
@@ -1224,7 +1381,13 @@ export function createAntigravityPromptSteerBoundary(): AcpPromptSteerBoundary {
       const update = notification.update;
       if (update.sessionUpdate === "usage_update") {
         replyOpen = false;
-        return hasPendingSteers ? "mark_reply_complete" : "none";
+        const answered = replyEndsInText;
+        replyEndsInText = false;
+        if (hasPendingSteers) return "mark_reply_complete";
+        if (!answeringSteer || !answered) return "none";
+        answeringSteer = false;
+        answeredSteer = true;
+        return "finalize_reply";
       }
       if (
         !ingestsOutput ||
@@ -1234,19 +1397,33 @@ export function createAntigravityPromptSteerBoundary(): AcpPromptSteerBoundary {
         return "none";
       }
       replyOpen = true;
-      return hasCompletedPreSteerReply && hasPendingSteers ? "release_deferred" : "none";
+      answeredSteer = false;
+      if (update.sessionUpdate === "agent_message_chunk") replyEndsInText = true;
+      if (update.sessionUpdate === "tool_call" || update.sessionUpdate === "tool_call_update") {
+        replyEndsInText = false;
+      }
+      if (!hasCompletedPreSteerReply || !hasPendingSteers) return "none";
+      answeringSteer = true;
+      return "release_deferred";
     },
     onPermissionRequest: ({ hasPendingSteers, hasCompletedPreSteerReply, isKnownToolCall }) => {
       if (isKnownToolCall) return "none";
       replyOpen = true;
-      return hasCompletedPreSteerReply && hasPendingSteers ? "release_deferred" : "none";
+      answeredSteer = false;
+      if (!hasCompletedPreSteerReply || !hasPendingSteers) return "none";
+      answeringSteer = true;
+      return "release_deferred";
     },
     onUserInputRequest: ({ hasPendingSteers, hasCompletedPreSteerReply }) => {
       replyOpen = true;
-      return hasCompletedPreSteerReply && hasPendingSteers ? "release_deferred" : "none";
+      answeredSteer = false;
+      if (!hasCompletedPreSteerReply || !hasPendingSteers) return "none";
+      answeringSteer = true;
+      return "release_deferred";
     },
     onReplyResumed: () => {
       replyOpen = true;
+      answeredSteer = false;
     },
   };
 }

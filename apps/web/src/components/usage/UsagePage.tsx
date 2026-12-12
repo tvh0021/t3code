@@ -12,7 +12,7 @@ import {
 } from "@t3tools/contracts";
 import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -33,6 +33,12 @@ import {
 } from "@t3tools/shared/usageMerge";
 
 import { cn } from "../../lib/utils";
+import {
+  handleHighlightedPinKeyDown,
+  isPinnedSectionBoundary,
+  useSetEnvironmentPinned,
+} from "../../hooks/useEnvironmentPin";
+import { useOrderWhileOpen } from "../../hooks/useOrderWhileOpen";
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { resolveHour12 } from "../../timestampFormat";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -58,6 +64,7 @@ import {
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
 import { Button, InlineButton } from "../ui/button";
+import { ProjectPinButton } from "../ProjectPinButton";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
   Menu,
@@ -290,7 +297,11 @@ export function UsagePage() {
           if (presentation.connection.phase === "connected" && presentation.serverConfig !== null) {
             return refreshUsageLimits(
               environmentId,
-              () => refreshProviders({ environmentId, input: { limitsOnly: true } }),
+              () =>
+                refreshProviders({
+                  environmentId,
+                  input: { limitsOnly: true, fresh: !automatic },
+                }),
               automatic,
             );
           }
@@ -785,7 +796,7 @@ function UsageOverview({
                 <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
                   {kind === "credits"
                     ? formatCredits(model.credits ?? 0)
-                    : formatTokens(model.totalTokens)}
+                    : formatTokens(model.totalTokens, locale)}
                 </td>
               </tr>
             );
@@ -814,7 +825,7 @@ function UsageOverview({
             >
               {metric === "cost"
                 ? formatUsd(merged.subscriptionCostUsd, locale)
-                : formatTokens(merged.subscriptionTotalTokens)}
+                : formatTokens(merged.subscriptionTotalTokens, locale)}
             </p>
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <span>
@@ -904,36 +915,28 @@ function UsageOverview({
                   >
                     {awaitingData
                       ? "-"
-                      : provider === "abacus"
-                        ? totals?.costUsd && totals.costUsd >= 0.01
-                          ? formatUsd(totals.costUsd, locale)
-                          : "$0.0"
-                        : metric === "cost"
-                          ? formatUsd(totals?.costUsd ?? 0, locale)
-                          : formatTokens(totals?.totalTokens ?? 0)}
+                      : metric === "cost"
+                        ? formatUsd(totals?.costUsd ?? 0, locale)
+                        : formatTokens(totals?.totalTokens ?? 0, locale)}
                   </dd>
                 </dl>
-                {provider === "abacus" && metric !== "cost" ? null : (
-                  <p
-                    className={cn(
-                      "text-xs text-muted-foreground",
-                      figureClass(providerLoading),
-                      awaitingData && "invisible",
-                    )}
-                  >
-                    {provider === "abacus"
-                      ? gt`${{ share: formatPercent(share, undefined, locale) }} of cost · ${{ credits: formatCount(totals?.credits ?? 0, locale) }} credits`
-                      : metric === "cost"
-                        ? gt`${{ share: formatPercent(share, undefined, locale) }} of cost · ${{ tokens: formatTokens(totals?.totalTokens ?? 0) }} ${plural(
-                            { n: Math.round(totals?.totalTokens ?? 0) },
-                            {
-                              one: "token",
-                              other: "tokens",
-                            },
-                          )}`
-                        : gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(totals?.costUsd ?? 0, locale) }}`}
-                  </p>
-                )}
+                <p
+                  className={cn(
+                    "text-xs text-muted-foreground",
+                    figureClass(providerLoading),
+                    awaitingData && "invisible",
+                  )}
+                >
+                  {metric === "cost"
+                    ? gt`${{ share: formatPercent(share, undefined, locale) }} of cost · ${{ tokens: formatTokens(totals?.totalTokens ?? 0, locale) }} ${plural(
+                        { n: Math.round(totals?.totalTokens ?? 0) },
+                        {
+                          one: "token",
+                          other: "tokens",
+                        },
+                      )}`
+                    : gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(totals?.costUsd ?? 0, locale) }}`}
+                </p>
               </div>
             );
           })}
@@ -978,22 +981,22 @@ function UsageOverview({
           <Metric
             loading={loadingPartial}
             label={gt`Processed tokens`}
-            value={formatTokens(merged.subscriptionTotals.totalTokens)}
+            value={formatTokens(merged.subscriptionTotals.totalTokens, locale)}
           />
           <Metric
             loading={loadingPartial}
             label={gt`Cached input`}
-            value={formatTokens(merged.subscriptionTotals.cachedInputTokens)}
+            value={formatTokens(merged.subscriptionTotals.cachedInputTokens, locale)}
           />
           <Metric
             loading={loadingPartial}
             label={gt`Uncached input`}
-            value={formatTokens(merged.subscriptionTotals.uncachedInputTokens)}
+            value={formatTokens(merged.subscriptionTotals.uncachedInputTokens, locale)}
           />
           <Metric
             loading={loadingPartial}
             label={gt({ context: "output tokens" })`Output`}
-            value={formatTokens(merged.subscriptionTotals.outputTokens)}
+            value={formatTokens(merged.subscriptionTotals.outputTokens, locale)}
           />
           <Metric
             loading={loadingPartial}
@@ -1011,7 +1014,7 @@ function UsageOverview({
             <UsageShareBar
               label={gt`Tokens by type`}
               segments={tokenTypeSegments(merged)}
-              format={formatTokens}
+              format={(value) => formatTokens(value, locale)}
             />
           ) : (
             <>
@@ -1061,7 +1064,7 @@ function UsageOverview({
         </div>
 
         {breakdown === "model" ? (
-          creditModels.length > 0 || activeProviders.includes("abacus") ? (
+          creditModels.length > 0 ? (
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <h3 className="text-xs font-medium text-muted-foreground">
@@ -1158,7 +1161,7 @@ function UsageOverview({
                           figureClass(loadingPartial),
                         )}
                       >
-                        {formatTokens(period.totalTokens)}
+                        {formatTokens(period.totalTokens, locale)}
                       </td>
                     </tr>
                   ))
@@ -1283,6 +1286,15 @@ function UsageEnvironmentFilter({
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const setEnvironmentPinned = useSetEnvironmentPinned();
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
+  const orderedEnvironments = useOrderWhileOpen(
+    environments,
+    (environment) => environment.environmentId,
+    menuOpen,
+  );
   const allSelected = selectedEnvironmentIds === null;
   const label = allSelected
     ? gt`All environments`
@@ -1300,7 +1312,7 @@ function UsageEnvironmentFilter({
     contractMismatches.length > 0;
 
   return (
-    <Menu>
+    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
       <MenuTrigger render={<InlineButton />} className="group/usage-environment min-w-0 max-w-full">
         <WorkspaceBreadcrumbText>{label}</WorkspaceBreadcrumbText>
         <span className="flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">
@@ -1317,7 +1329,18 @@ function UsageEnvironmentFilter({
           )}
         </span>
       </MenuTrigger>
-      <MenuPopup align="start">
+      <MenuPopup
+        align="start"
+        onKeyDown={(event) =>
+          handleHighlightedPinKeyDown(
+            event,
+            keybindings,
+            orderedEnvironments,
+            (environment) => environment.environmentId,
+            (environment) => setEnvironmentPinned(environment.environmentId, !environment.pinned),
+          )
+        }
+      >
         <MenuCheckboxItem
           checked={allSelected}
           closeOnClick={false}
@@ -1326,7 +1349,7 @@ function UsageEnvironmentFilter({
           <T>All environments</T>
         </MenuCheckboxItem>
         <MenuSeparator />
-        {environments.map((environment) => {
+        {orderedEnvironments.map((environment, index) => {
           const checked =
             selectedEnvironmentIds === null ||
             selectedEnvironmentIds.has(environment.environmentId);
@@ -1349,32 +1372,48 @@ function UsageEnvironmentFilter({
                       : progress.phase === "partway"
                         ? updatingProvidersLabel(progress.providers, providerLabel, m)
                         : gt({ context: "environment usage status" })`Ready`;
+          const showPinnedBreak = isPinnedSectionBoundary(
+            orderedEnvironments,
+            index,
+            (candidate) => candidate.pinned,
+          );
           return (
-            <MenuCheckboxItem
-              key={environment.environmentId}
-              checked={checked}
-              closeOnClick={false}
-              onCheckedChange={(nextChecked) => {
-                const next = new Set(selectedEnvironments.map((entry) => entry.environmentId));
-                if (nextChecked) next.add(environment.environmentId);
-                else next.delete(environment.environmentId);
-                onSelectionChange(next.size === environments.length ? null : next);
-              }}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="min-w-0 flex-1 truncate">{environment.label}</span>
-                {showUsageStatus ? (
-                  <span
-                    className={cn(
-                      "shrink-0 text-xs text-muted-foreground",
-                      environment.error !== null && "text-destructive",
-                    )}
-                  >
-                    {status}
-                  </span>
-                ) : null}
-              </span>
-            </MenuCheckboxItem>
+            <Fragment key={environment.environmentId}>
+              {showPinnedBreak ? <MenuSeparator /> : null}
+              <MenuCheckboxItem
+                data-pin-item-id={environment.environmentId}
+                checked={checked}
+                closeOnClick={false}
+                onCheckedChange={(nextChecked) => {
+                  const next = new Set(selectedEnvironments.map((entry) => entry.environmentId));
+                  if (nextChecked) next.add(environment.environmentId);
+                  else next.delete(environment.environmentId);
+                  onSelectionChange(next.size === environments.length ? null : next);
+                }}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+                  {showUsageStatus ? (
+                    <span
+                      className={cn(
+                        "shrink-0 text-xs text-muted-foreground",
+                        environment.error !== null && "text-destructive",
+                      )}
+                    >
+                      {status}
+                    </span>
+                  ) : null}
+                  <ProjectPinButton
+                    name={environment.label}
+                    pinned={environment.pinned}
+                    shortcutLabel={pinShortcutLabel}
+                    onToggle={() =>
+                      setEnvironmentPinned(environment.environmentId, !environment.pinned)
+                    }
+                  />
+                </span>
+              </MenuCheckboxItem>
+            </Fragment>
           );
         })}
         {environments.length === 0 ? (
