@@ -57,7 +57,7 @@ context in favor of upstream's equivalent.
 model/limits probes, billing ledger scanner, turn usage writer, mobile usage
 compatibility filter, PDF text-extraction worker changes (`DocumentText.ts`,
 `documentTextWorker.ts`, server `pdfjs-dist`), and all UI/i18n wiring were removed
-in the 2026-12-12 sync after the developer canceled the ChatLLM subscription.
+in 0.19.0 after the developer canceled the ChatLLM subscription.
 `usageScanCache.ts` remains at v19 with the fork's slot layout (slots 12..16 for
 Codex credits and snapshot timestamps, slot 17 for `modelCalls`) so existing
 caches decode cleanly and drop old `abacus` entries individually.
@@ -121,7 +121,7 @@ and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
 
-- 2026-12-12 sync: integrated upstream's daily pre-aggregated file rollup fast
+- 0.19.0: integrated upstream's daily pre-aggregated file rollup fast
   path (`preAggregateFileRecords` / `addPreAggregated`) with Codex credit
   reconciliation and historical launch-rate pricing (`record.timestampMs`).
   `PreAggregatedDayBucket` carries `credits` and `isCredit`, `accumulateRecord`
@@ -247,7 +247,7 @@ billing period by calendar months and rereads spend once.
   Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
   absent while `usage-home` hid `$HOME/Library/Keychains`. Fork 0.18.2 probed
   Keychain metadata with `security` and symlinked `usage-home/Library/Keychains`
-  to `$HOME/Library/Keychains`. The 2026-12-12 sync adopted upstream's fallback
+  to `$HOME/Library/Keychains`. 0.19.0 adopted upstream's fallback
   that preserves real `HOME` for personal OAuth without a file token (while
   returning `unsupported` for business OAuth without a file token), and kept
   symlink-only cleanup of legacy `usage-home/Library/Keychains` symlinks before
@@ -350,8 +350,8 @@ inherited value stays.
   turn is still running, `watchAntigravityBackgroundTaskEnds` watches that
   database (file events, no polling) and offers one continuation through the
   shared ACP adapter's `watchBackgroundTaskEnds`. Upstream replaced `holdsIdleRelease` with `hasPendingBackgroundWork` and
-  listening-agent-server checks (dropped dead `holdsIdleRelease` in the
-  2026-12-12 sync). The held `tool_call_update` flushed at the next
+  listening-agent-server checks (dropped dead `holdsIdleRelease` in
+  0.19.0). The held `tool_call_update` flushed at the next
   prompt, or the watch ending, retires the call. Stop, even after the turn
   settled, a new native session, and the next turn cancel the watch. Known
   gap: a second task that ends during the continuation prompt is missed,

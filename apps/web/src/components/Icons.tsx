@@ -491,7 +491,6 @@ export const ACPRegistryIcon: Icon = ({ className, ...props }) => (
   </svg>
 );
 
-
 export const MacScreenRecordingIcon: Icon = (props) => {
   const gradientId = useId();
   return (

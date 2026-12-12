@@ -722,9 +722,7 @@ export class UsageAggregator {
         ...(sourcePath === "" ? {} : { sourcePath }),
         totals: { ...bucket.totals },
         costUsd: bucket.costUsd,
-        ...(bucket.credits > 0
-          ? { credits: Math.round(bucket.credits * 100) / 100 }
-          : {}),
+        ...(bucket.credits > 0 ? { credits: Math.round(bucket.credits * 100) / 100 } : {}),
         cacheSavingsUsd: bucket.cacheSavingsUsd,
         ...(category === null
           ? {}

@@ -125,7 +125,7 @@ export const OFFICIAL_MODEL_RATES: RateTable = new Map([
  * present in or aliased identically by LiteLLM.
  * All rates are USD per token.
  */
-export const STATIC_FALLBACK_RATES: ReadonlyMap<string, ModelRate> = new Map([
+const STATIC_FALLBACK_RATES: ReadonlyMap<string, ModelRate> = new Map([
   ["gemini-2.5-pro", ratePerMillion(1.25, 10.0, 0.3125)],
   ["gemini-2.5-flash", ratePerMillion(0.3, 2.5, 0.075)],
   ["glm-5.3-flash", ratePerMillion(0.15, 0.5, 0.03)],

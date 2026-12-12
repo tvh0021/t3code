@@ -235,7 +235,6 @@ describe("usage pricing", () => {
     ).toBeCloseTo(20_000 * 8e-6 + 280_000 * 8e-7 + 1_000 * 3e-5, 12);
   });
 
-
   it("applies dated introductory launch rates to long-context tiers until the launch date ends", () => {
     const table = parseRateTable({
       "gemini-4-argon": {
@@ -287,7 +286,6 @@ describe("usage pricing", () => {
       lookupRate(table, "provider-a/example-model"),
     );
   });
-
 
   it("resolves rates for Antigravity reasoning tiers and provider models", () => {
     const table = parseRateTable({

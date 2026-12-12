@@ -64,71 +64,71 @@ it.layer(
     NodeServices.layer,
     NodeCrypto.layer,
     NetService.layer,
-    Layer.succeed(HttpClient.HttpClient, HttpClient.make(() => Effect.die("unexpected http request"))),
+    Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make(() => Effect.die("unexpected http request")),
+    ),
   ),
-)(
-  "t3 up with T3 Connect removed",
-  (it) => {
-    it.effect.each([
-      // Personal fork: `--connect` is refused before any link or restart, even with the public config.
-      { label: "no link", prior: null, events: [] },
-      { label: "a publish-only link", prior: "publish_only" as const, events: [] },
-    ])("--connect is refused and changes nothing: $label before", (input) =>
-      Effect.gen(function* () {
-        events.length = 0;
-        link.desired = input.prior !== null;
-        link.mode = input.prior ?? "managed";
-        const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-up-connect-test-" });
-        yield* fs.writeFileString(`${baseDir}/service.env`, "T3CODE_LAN=false\n");
-        const status = {
-          supported: true,
-          installed: true,
-          current: true,
-          unitPath: "/home/me/.config/systemd/user/t3code.service",
-          logPath: "/home/me/.t3/userdata/logs/boot-service.log",
-        };
-        vi.spyOn(BootService, "layer").mockReturnValue(
-          Layer.succeed(
-            BootService.BootService,
-            BootService.BootService.of({
-              status: Effect.succeed(status),
-              withStopped: (operation) => operation,
-              restart: Effect.sync(() => events.push("restart")).pipe(
-                Effect.andThen(
-                  Effect.fail(new BootService.BootServiceCommandError({ step: "restart" })),
-                ),
+)("t3 up with T3 Connect removed", (it) => {
+  it.effect.each([
+    // Personal fork: `--connect` is refused before any link or restart, even with the public config.
+    { label: "no link", prior: null, events: [] },
+    { label: "a publish-only link", prior: "publish_only" as const, events: [] },
+  ])("--connect is refused and changes nothing: $label before", (input) =>
+    Effect.gen(function* () {
+      events.length = 0;
+      link.desired = input.prior !== null;
+      link.mode = input.prior ?? "managed";
+      const fs = yield* FileSystem.FileSystem;
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-up-connect-test-" });
+      yield* fs.writeFileString(`${baseDir}/service.env`, "T3CODE_LAN=false\n");
+      const status = {
+        supported: true,
+        installed: true,
+        current: true,
+        unitPath: "/home/me/.config/systemd/user/t3code.service",
+        logPath: "/home/me/.t3/userdata/logs/boot-service.log",
+      };
+      vi.spyOn(BootService, "layer").mockReturnValue(
+        Layer.succeed(
+          BootService.BootService,
+          BootService.BootService.of({
+            status: Effect.succeed(status),
+            withStopped: (operation) => operation,
+            restart: Effect.sync(() => events.push("restart")).pipe(
+              Effect.andThen(
+                Effect.fail(new BootService.BootServiceCommandError({ step: "restart" })),
               ),
-              install: () => Effect.die("an installed, current service is not reinstalled"),
-              uninstall: Effect.succeed(false),
-            }),
-          ),
-        );
-
-        const exit = yield* Command.runWith(upCommand, { version: packageJson.version })([
-          "--base-dir",
-          baseDir,
-          "--connect",
-        ]).pipe(
-          Effect.provideService(HostProcess.Environment, {}),
-          Effect.provide(
-            Layer.mergeAll(
-              ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-              Layer.fresh(TestConsole.layer),
             ),
-          ),
-          Effect.exit,
-        );
+            install: () => Effect.die("an installed, current service is not reinstalled"),
+            uninstall: Effect.succeed(false),
+          }),
+        ),
+      );
 
-        expect(exit._tag).toBe("Failure");
-        expect(events).toEqual(input.events);
-        expect(link).toEqual(
-          input.prior === null
-            ? { desired: false, mode: "managed" }
-            : { desired: true, mode: input.prior },
-        );
-        expect(yield* fs.readFileString(`${baseDir}/service.env`)).toBe("T3CODE_LAN=false\n");
-      }),
-    );
-  },
-);
+      const exit = yield* Command.runWith(upCommand, { version: packageJson.version })([
+        "--base-dir",
+        baseDir,
+        "--connect",
+      ]).pipe(
+        Effect.provideService(HostProcess.Environment, {}),
+        Effect.provide(
+          Layer.mergeAll(
+            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
+            Layer.fresh(TestConsole.layer),
+          ),
+        ),
+        Effect.exit,
+      );
+
+      expect(exit._tag).toBe("Failure");
+      expect(events).toEqual(input.events);
+      expect(link).toEqual(
+        input.prior === null
+          ? { desired: false, mode: "managed" }
+          : { desired: true, mode: input.prior },
+      );
+      expect(yield* fs.readFileString(`${baseDir}/service.env`)).toBe("T3CODE_LAN=false\n");
+    }),
+  );
+});

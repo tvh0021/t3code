@@ -706,7 +706,6 @@ describe("makeManagedServerProvider", () => {
     ).pipe(Effect.provide(layerAlwaysRunTest)),
   );
 
-
   it.effect("replaces usage wholesale, including with an unavailable state", () =>
     Effect.scoped(
       Effect.gen(function* () {

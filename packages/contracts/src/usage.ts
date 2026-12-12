@@ -25,7 +25,6 @@ export const UsageProviderKind = Schema.Literals([
 ]);
 export type UsageProviderKind = typeof UsageProviderKind.Type;
 
-
 const CODEX_CREDIT_COST_USD = 0.04;
 
 export function codexCreditsToUsd(credits: number): number {

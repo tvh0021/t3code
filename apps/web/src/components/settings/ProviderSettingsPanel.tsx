@@ -1469,7 +1469,7 @@ function ProviderInstanceRow({
               });
             }}
           />
-                ) : mode === "editor" && !readOnly && liveProvider?.setup?.canInstall ? (
+        ) : mode === "editor" && !readOnly && liveProvider?.setup?.canInstall ? (
           // The server offers install only for the default command, so no binary path is custom here.
           <ProviderSetupSection
             environmentId={environmentId}

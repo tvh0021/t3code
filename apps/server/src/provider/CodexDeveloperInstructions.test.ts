@@ -4,9 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import {
-  t3CodeOrchestrationSections,
-} from "@t3tools/provider-core/server/orchestrationInstructions";
+import { t3CodeOrchestrationSections } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { USER_ORCHESTRATION_INSTRUCTIONS_ENV } from "@t3tools/provider-core/server/userOrchestrationInstructions";
 import { afterAll, beforeAll, describe, it } from "vite-plus/test";
 
@@ -52,26 +50,26 @@ describe("buildCodexAdditionalContext", () => {
   });
 });
 
-  it("keeps every entry under the cap when the user's file is large", () => {
-    const path = process.env[USER_ORCHESTRATION_INSTRUCTIONS_ENV]!;
-    const paragraph = "Delegate research to Opus at medium effort. ".repeat(20);
-    NodeFS.writeFileSync(path, Array.from({ length: 30 }, () => paragraph).join("\n\n"));
-    try {
-      const context = buildCodexAdditionalContext({
-        model: "gpt-5.3-codex",
-        reasoningEffort: "high",
-      });
-      const sections = Object.keys(context)
-        .filter((key) => key.startsWith("t3_code_orchestration_"))
-        .sort()
-        .map((key) => context[key]!.value);
+it("keeps every entry under the cap when the user's file is large", () => {
+  const path = process.env[USER_ORCHESTRATION_INSTRUCTIONS_ENV]!;
+  const paragraph = "Delegate research to Opus at medium effort. ".repeat(20);
+  NodeFS.writeFileSync(path, Array.from({ length: 30 }, () => paragraph).join("\n\n"));
+  try {
+    const context = buildCodexAdditionalContext({
+      model: "gpt-5.3-codex",
+      reasoningEffort: "high",
+    });
+    const sections = Object.keys(context)
+      .filter((key) => key.startsWith("t3_code_orchestration_"))
+      .sort()
+      .map((key) => context[key]!.value);
 
-      NodeAssert.ok(sections.length > t3CodeOrchestrationSections().length + 1);
-      NodeAssert.match(sections.join("\n\n"), /## User orchestration rules/);
-      for (const value of sections) {
-        NodeAssert.ok(Buffer.byteLength(value, "utf8") <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
-      }
-    } finally {
-      NodeFS.rmSync(path, { force: true });
+    NodeAssert.ok(sections.length > t3CodeOrchestrationSections().length + 1);
+    NodeAssert.match(sections.join("\n\n"), /## User orchestration rules/);
+    for (const value of sections) {
+      NodeAssert.ok(Buffer.byteLength(value, "utf8") <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
     }
-  });
+  } finally {
+    NodeFS.rmSync(path, { force: true });
+  }
+});

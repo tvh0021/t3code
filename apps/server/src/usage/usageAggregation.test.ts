@@ -159,7 +159,6 @@ describe("UsageAggregator", () => {
     }
   });
 
-
   it("still sums records that carry no dedupe key", () => {
     const result = aggregate([record(), record()]);
 

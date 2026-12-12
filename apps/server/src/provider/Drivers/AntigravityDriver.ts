@@ -579,9 +579,10 @@ export const AntigravityDriver: ProviderDriver<
               seedAntigravityModels(draft, catalog, modelCatalog.bundled(DRIVER)),
               catalog,
               {
-              family: (slug) =>
-                listed.includes(slug) ? slug : (legacyAntigravityFamily(listed, slug) ?? slug),
-            }),
+                family: (slug) =>
+                  listed.includes(slug) ? slug : (legacyAntigravityFamily(listed, slug) ?? slug),
+              },
+            ),
           );
           // A discarded failed check keeps the ready draft, so keep the observation that produced
           // it; an accepted missing-runtime result marks the draft not installed.

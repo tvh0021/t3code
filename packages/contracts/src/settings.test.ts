@@ -179,7 +179,6 @@ describe("Antigravity settings", () => {
   });
 });
 
-
 describe("resolveIdleCompaction", () => {
   it("lets a Claude instance override the global default", () => {
     const settings = decodeServerSettings({

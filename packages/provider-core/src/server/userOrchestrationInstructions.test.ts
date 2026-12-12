@@ -70,7 +70,10 @@ describe("user orchestration instructions", () => {
       assert.deepEqual(t3OrchestrationSections(), t3CodeOrchestrationSections());
 
       NodeFS.writeFileSync(path, "Delegate research to Opus.");
-      assert.include(t3OrchestrationSystemPrompt(true, false, false), "## User orchestration rules");
+      assert.include(
+        t3OrchestrationSystemPrompt(true, false, false),
+        "## User orchestration rules",
+      );
       assert.include(t3OrchestrationSystemPrompt(true, false, false), "Delegate research to Opus.");
 
       NodeFS.writeFileSync(path, "Delegate research to Sonnet.");

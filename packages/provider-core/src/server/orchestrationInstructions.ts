@@ -88,7 +88,10 @@ export function t3OrchestrationSections(options?: T3OrchestrationOptions): Reado
   return options?.subagent === true
     ? [...T3_CODE_CHILD_ORCHESTRATION_SECTIONS, ...readUserChildOrchestrationSections()]
     : [
-        ...t3CodeOrchestrationSections(options?.nativeSubagents, options?.themeRouting === undefined ? undefined : { themeRouting: options.themeRouting }),
+        ...t3CodeOrchestrationSections(
+          options?.nativeSubagents,
+          options?.themeRouting === undefined ? undefined : { themeRouting: options.themeRouting },
+        ),
         ...readUserOrchestrationSections(),
       ];
 }
@@ -192,12 +195,16 @@ const orchestrationInstructions = (
   options?: T3OrchestrationOptions,
 ) =>
   t3OrchestrationInstructions(options) +
-  (hasBrowserTools ? `
+  (hasBrowserTools
+    ? `
 ${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}
-` : "") +
-  (hasDeviceTools ? `
+`
+    : "") +
+  (hasDeviceTools
+    ? `
 ${T3_CODE_DEVICE_TOOL_INSTRUCTIONS}
-` : "");
+`
+    : "");
 
 function prependT3OrchestrationInstructions(prompt: string, instructions: string): string {
   return `<t3_code_orchestration_instructions>${instructions.trim()}</t3_code_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
@@ -246,7 +253,5 @@ export function t3OrchestrationSystemPrompt(
   hasBrowserTools: boolean,
   options?: T3OrchestrationOptions,
 ): string | undefined {
-  return hasT3Mcp
-    ? orchestrationInstructions(hasDeviceTools, hasBrowserTools, options)
-    : undefined;
+  return hasT3Mcp ? orchestrationInstructions(hasDeviceTools, hasBrowserTools, options) : undefined;
 }

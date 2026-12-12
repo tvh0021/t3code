@@ -63,4 +63,3 @@ export const ZedSettings = makeProviderSettingsSchema(
   },
 );
 export type ZedSettings = typeof ZedSettings.Type;
-

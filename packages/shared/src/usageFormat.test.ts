@@ -53,7 +53,6 @@ describe("token formatting", () => {
 });
 
 describe("hourly usage formatting", () => {
-
   it("requests all recorded history through the current local day", () => {
     try {
       vi.stubEnv("TZ", "America/New_York");

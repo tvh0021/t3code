@@ -82,7 +82,6 @@ function environment(id: string, usageSummary: UsageSummary): EnvironmentUsage {
 }
 
 describe("mergeUsage", () => {
-
   it("merges a large mixed-provider report within the regression budget", () => {
     const providers = ["claude", "codex", "antigravity", "cursor"] as const;
     const buckets = Array.from({ length: 20_000 }, (_, index) => {
@@ -90,9 +89,7 @@ describe("mergeUsage", () => {
       return bucket({
         provider,
         model: `${provider}-model-${index % 20}`,
-        ...(provider === "codex" && index % 8 === 1
-          ? { credits: 0.25 }
-          : {}),
+        ...(provider === "codex" && index % 8 === 1 ? { credits: 0.25 } : {}),
       });
     });
     const sources = providers.map((provider) => ({
@@ -500,8 +497,6 @@ describe("mergeUsage", () => {
     });
     expect(merged.subscriptionCostUsd).toBe(10);
   });
-
-
 
   it("separates subscription and credit-based models for codex spillover", () => {
     const codexSource = { provider: "codex" as const, hostId: "mac", homePath: "/a" };

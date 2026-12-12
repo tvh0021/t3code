@@ -6,6 +6,11 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.19.0 (2026-12-12)
+
+- Upstream sync: merged upstream 59f7df5494 (v0.1.16-nightly.20261212.6093)
+- New feature: removed the ChatLLM (Abacus) provider, its billing ledger, its PDF reader additions, and mobile Usage filtering
+
 ### 0.18.2 (2026-12-05)
 
 - Issue: Antigravity usage limits stayed hidden on macOS after updating to agy 1.5.25 → Fix: detect macOS Keychain sign-ins, link `Library/Keychains` inside `usage-home` when no file token exists, and re-read quota when the runtime version changes (AG-QUOTA-003)

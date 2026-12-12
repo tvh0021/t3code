@@ -10122,10 +10122,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       assert.deepEqual(notices, [
         "Fast mode is off because extra usage is turned off for your Claude account. Claude is running at standard speed.",
       ]);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(layerAdapterTest),
-    ),
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   it.effect("announces a declined fast mode turned on mid-thread", () =>
@@ -10176,10 +10173,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       assert.deepEqual(notices, [
         "Fast mode is off because extra usage is turned off for your Claude account. Claude is running at standard speed.",
       ]);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(layerAdapterTest),
-    ),
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   it.effect(
@@ -16997,9 +16991,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             ),
             ordinalOf((item) => item.nativeItemRef?.nativeId === "native-bash"),
           );
-        }).pipe(
-          Effect.provide(layerAdapterTest),
-        ),
+        }).pipe(Effect.provide(layerAdapterTest)),
       ),
   );
 
@@ -17068,9 +17060,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.equal(prompt.ordinal, 1102);
         assert.isAbove(text.ordinal, prompt.ordinal);
         assert.isBelow(text.ordinal, tool.ordinal);
-      }).pipe(
-        Effect.provide(layerAdapterTest),
-      ),
+      }).pipe(Effect.provide(layerAdapterTest)),
     ),
   );
 
