@@ -17,7 +17,7 @@ plans not recorded locally. Zed spend isn't stored locally and is not included.
 | Claude      | Opus 5.5 (418M), Haiku 4.5/5.5, Fable 5.1 |   462M |       97% |  **$208** | none (extra usage off) |
 | Codex       | GPT-6.1 Sol (494M), GPT-6 Astra/Sol/Luna  |   532M |     97.5% |   **$87** | 8.8 credits ($0.35)    |
 | Antigravity | Gemini 3.8 Flash High (277M), Sonnet 5.5  |   281M |       96% |   **$33** | none                   |
-| ChatLLM     | GLM-5.3-Flash, muse-wonder                |   0.2M |     99.9% |     $0.08 | 992 credits ($0.50)    |
+| ChatLLM (removed) | GLM-5.3-Flash, muse-wonder          |   0.2M |     99.9% |     $0.08 | 992 credits ($0.50)    |
 
 Codex delivered $87 in a week against a $4.62 weekly share of its fee (18.8×).
 

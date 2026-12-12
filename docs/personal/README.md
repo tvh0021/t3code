@@ -1,18 +1,17 @@
 # T3 Code Personal
 
-A personal fork of [T3 Code](https://github.com/pingdotgg/t3code) with two extra
-providers and deeper usage tracking. It merges upstream regularly; the last sync
-was October 25, 2026 (upstream `1a13127c15`).
+A personal fork of [T3 Code](https://github.com/pingdotgg/t3code) with an extra
+provider (Zed) and deeper usage tracking. It merges upstream regularly; the last sync
+was December 12, 2026 (upstream `59f7df5494`).
 
 ## Why use it
 
-- **Two more providers.** ChatLLM (Abacus RouteLLM), with its own tool loop, and
-  Zed's hosted models through a headless Zed bridge.
+- **Zed provider.** Zed's hosted models through a headless Zed bridge.
 - **Usage that shows what your subscriptions are worth.** API-equivalent cost
-  for every provider, Codex and ChatLLM credits, an All time view, and Codex
+  for every provider, Codex credits, an All time view, and Codex
   history including compressed and archived sessions.
-- **More in Limits.** Both Antigravity pools (Gemini, and Claude & GPT),
-  ChatLLM compute points, and Zed account spend.
+- **More in Limits.** Both Antigravity pools (Gemini, and Claude & GPT) and Zed
+  account spend.
 - **Delegated review worktrees and shared rules.** Delegated reviews of a
   chosen commit (`reviewRef`), plus user orchestration rules shared across
   providers.
@@ -31,8 +30,6 @@ Download the DMG or ZIP from
   [tvh0021/zed release](https://github.com/tvh0021/zed/releases) (0.2.1 or
   later), or built from that fork's `main`. Set its path as the Zed provider's
   binary path.
-- The App Store phone app works with this host, but its Usage tab leaves out
-  ChatLLM.
 
 ## Notes
 

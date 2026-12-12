@@ -45,35 +45,24 @@ the workspace, including images at absolute paths outside the project.
 - 0.3.1: HTML files are served by the environment that owns them, including
   files outside the workspace. PDFs are unchanged.
 - 0.3.3: upstream's provider badge helpers are back. An earlier sync had
-  silently reverted them. The only fork change left there relabels an instance
-  still named "Abacus" as ChatLLM.
+  silently reverted them. The temporary "Abacus" -> ChatLLM relabel was removed with the ChatLLM provider.
 
 **Removed.** Single-instance provider badges were hidden before 0.0.42; 0.3.3
 restored upstream's badges. Version 0.14.0 removed the fork's image refresh
 context in favor of upstream's equivalent.
 
-## ChatLLM provider
+## ChatLLM provider (removed)
 
-**Now.** The `abacus` driver runs ChatLLM (Abacus RouteLLM) through the
-configured API. Catalog refresh lists the account's models and keeps custom
-models. Its agent loop streams tool calls and runs `read_file`, `write_file`,
-`edit_file`, `list_directory` and `execute_command`, with filters for known
-destructive commands. `read_file` returns a PDF's text with `--- page N ---`
-markers, extracted by the isolated document-text worker (`readPdfText`) without
-writing a sidecar. File attachments reach the model as saved paths it can read;
-image attachments are still rejected. A turn allows 200 tool calls when the
-model ID contains `flash` and 50 otherwise (`abacusMaxTurnSteps`).
-`requestTimeoutMs` defaults to 600 s per request. Stop interrupts the active
-request or command. A final turn update clears the running status.
+**Removed.** The `abacus` / ChatLLM (RouteLLM) provider, its adapter, MCP bridge,
+model/limits probes, billing ledger scanner, turn usage writer, mobile usage
+compatibility filter, PDF text-extraction worker changes (`DocumentText.ts`,
+`documentTextWorker.ts`, server `pdfjs-dist`), and all UI/i18n wiring were removed
+in the 2026-12-12 sync after the developer canceled the ChatLLM subscription.
+`usageScanCache.ts` remains at v19 with the fork's slot layout (slots 12..16 for
+Codex credits and snapshot timestamps, slot 17 for `modelCalls`) so existing
+caches decode cleanly and drop old `abacus` entries individually.
 
-The adapter is also an HTTP MCP client of T3's own server (`abacusT3Mcp.ts`),
-using the thread's credential from `McpProviderSessions`. Every request carries
-`delegate_task`, `orchestrator_capabilities`, `task_status`, `task_cancel` and
-`t3_thread_read`; the system prompt names the other T3 tools, which the model
-loads with `load_t3_tools` before calling them. Sending all ~80 schemas on each
-request of a 200-call loop would spend credits on tools the turn never uses.
-
-**Decisions.**
+**Historical decisions (prior to removal).**
 
 - 0.7.4 (CHATLLM-USAGE-001): `AbacusAdapterV2` overwrote usage after each
   request. It now sums every request's tokens.
@@ -119,23 +108,27 @@ reviews now run in their own worktree instead (see Delegated tasks).
 ## Usage
 
 **Now.** Usage prices every provider's tokens at API-equivalent rates. Codex
-credits cost $0.04 and ChatLLM credits $0.0005 (`packages/contracts/src/usage.ts`).
+credits cost $0.04 (`packages/contracts/src/usage.ts`).
 Effort and thinking variants of a model share one row. Credit-based usage is
 shown separately from subscription usage. Day and hour columns, totals and charts
 count subscription costs only. Locally generated Claude `<synthetic>` messages
 do not count as usage. The period picker includes All time
-(`Cmd/Ctrl+Shift+5`) and remembers the last period. ChatLLM writes per-turn
-token logs; every other provider is read from its native transcripts or
-database. ChatLLM credits come from Abacus's daily billing ledger, read with the
-API key, so they match the Abacus dashboard and include use outside T3. Turns on
-ledger days add tokens only; hourly views and days the ledger lacks price tokens
-at published rates. Antigravity model aliases share a priced model row, and unnamed
+(`Cmd/Ctrl+Shift+5`) and remembers the last period. Every provider is read from its native transcripts or database. Antigravity model aliases share a priced model row, and unnamed
 steps inherit the nearest named model when available. Long-context tokens and
 Claude 1-hour cache writes use their tier rates, including historical launch
 rates. Codex credits follow balance snapshot timestamps across ledger entries
 and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
+
+- 2026-12-12 sync: integrated upstream's daily pre-aggregated file rollup fast
+  path (`preAggregateFileRecords` / `addPreAggregated`) with Codex credit
+  reconciliation and historical launch-rate pricing (`record.timestampMs`).
+  `PreAggregatedDayBucket` carries `credits` and `isCredit`, `accumulateRecord`
+  keeps the `codex-auto-review` zero-cost rule, and `UsageService` guards
+  `canUseRollup` with `file.records === cached.records` so files whose credits
+  were synthesized by cross-file reconciliation fall through to exact
+  per-record aggregation without losing summary caching.
 
 - 0.16.3: bumped `usageScanCache.ts`
   to v19 with a one-way fork-v18 -> v19 migration reader. Fork credit and
@@ -236,11 +229,11 @@ gone, and every mobile client now gets v6 without ChatLLM.
 
 ## Limits
 
-**Now.** Limits shows reset countdowns for ChatLLM and Zed besides upstream's
-providers. Antigravity limits come from upstream's `agy usage --json` probe
-(requires `agy >= 1.5.22`), supporting both per-instance `antigravity-oauth-token`
-files and macOS login Keychain sign-ins, with fork-ordered Gemini and shared
-"Claude & GPT" windows (`displayLimitWindows`). ChatLLM shows monthly compute points. Zed shows
+**Now.** Limits shows reset countdowns for Zed besides upstream's providers.
+Antigravity limits come from upstream's `agy usage --json` probe (requires
+`agy >= 1.5.22`), which natively supports both per-instance
+`antigravity-oauth-token` files and macOS login Keychain sign-ins, with
+Gemini-first, shortest-window-first ordering (`sortUsageWindows`). Zed shows
 `$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances an ended
 billing period by calendar months and rereads spend once.
 
@@ -351,9 +344,9 @@ inherited value stays.
   in its conversation database. While any `execute` tool call from a settled
   turn is still running, `watchAntigravityBackgroundTaskEnds` watches that
   database (file events, no polling) and offers one continuation through the
-  shared ACP adapter's `watchBackgroundTaskEnds`. The runtime's
-  `holdsIdleRelease` keeps it loaded under the bounded idle pin without
-  vetoing handoff or detach. The held `tool_call_update` flushed at the next
+  shared ACP adapter's `watchBackgroundTaskEnds`. Upstream replaced `holdsIdleRelease` with `hasPendingBackgroundWork` and
+  listening-agent-server checks (dropped dead `holdsIdleRelease` in the
+  2026-12-12 sync). The held `tool_call_update` flushed at the next
   prompt, or the watch ending, retires the call. Stop, even after the turn
   settled, a new native session, and the next turn cancel the watch. Known
   gap: a second task that ends during the continuation prompt is missed,
@@ -480,8 +473,7 @@ things:
   child rules; when T3 MCP is configured, native Claude subagents also receive
   the child orchestration block via Claude's `SubagentStart` hook, which rereads
   the child rules at each native subagent start even within an existing session.
-  Both files are reread on each session start, and on every turn for ChatLLM and
-  Codex, and split under Codex's 4,000-byte cap
+  Both files are reread on each session start, and on every turn for Codex, and split under Codex's 4,000-byte cap
   (`userOrchestrationInstructions.ts`). Pi bakes its instructions into its
   extension at build time and doesn't get either file.
 

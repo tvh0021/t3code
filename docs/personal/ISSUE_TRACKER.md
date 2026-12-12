@@ -31,9 +31,6 @@ Done when: the held reply and the next reply render as separate messages, or the
 
 ## Known limitations
 
-- **ChatLLM ledger days are UTC**: Abacus bills by UTC day, so ChatLLM credits land on the UTC date even when Usage uses another time zone; turn tokens use local days.
-- **ChatLLM on the phone**: newer phone apps don't know the ChatLLM provider, so the host leaves ChatLLM out of their Usage tab (MOBILE-002). Desktop and web show it.
-- **app.t3.codes Usage**: the hosted web app probably fails Usage against this host the way the phone did, because it receives ChatLLM entries. Untested.
 - **Antigravity on eduroam** (WORKFLOW-003): Antigravity sign-in times out because eduroam's IPv6 path stalls and the native client has no IPv4 fallback. Hotspot and other networks work.
 - **Zed organization billing**: Zed Limits reads personal billing only. Organization billing is not supported.
 - **Malformed Zed updates** (ZED-UPDATES-001): since the 2026-10-17 sync, the shared ACP adapter drops session updates it can't decode instead of failing the turn. Watch for Zed turns that end with missing text or tool output.
