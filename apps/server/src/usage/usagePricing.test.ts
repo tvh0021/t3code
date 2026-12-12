@@ -289,7 +289,7 @@ describe("usage pricing", () => {
   });
 
 
-  it("resolves rates for Antigravity reasoning tiers and ChatLLM models", () => {
+  it("resolves rates for Antigravity reasoning tiers and provider models", () => {
     const table = parseRateTable({
       "gemini-3.8-flash": {
         input_cost_per_token: 0.75 / 1_000_000,

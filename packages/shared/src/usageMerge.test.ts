@@ -84,13 +84,13 @@ function environment(id: string, usageSummary: UsageSummary): EnvironmentUsage {
 describe("mergeUsage", () => {
 
   it("merges a large mixed-provider report within the regression budget", () => {
-    const providers = ["claude", "codex", "antigravity", "abacus"] as const;
+    const providers = ["claude", "codex", "antigravity", "cursor"] as const;
     const buckets = Array.from({ length: 20_000 }, (_, index) => {
       const provider = providers[index % providers.length]!;
       return bucket({
         provider,
         model: `${provider}-model-${index % 20}`,
-        ...(provider === "abacus" || (provider === "codex" && index % 8 === 1)
+        ...(provider === "codex" && index % 8 === 1
           ? { credits: 0.25 }
           : {}),
       });
@@ -501,107 +501,7 @@ describe("mergeUsage", () => {
     expect(merged.subscriptionCostUsd).toBe(10);
   });
 
-  it("normalizes displayed model names for opus-thinking, deepseek-v4.1, and glm-5.3", () => {
-    const abacusSource = { provider: "abacus" as const, hostId: "mac", homePath: "/a" };
-    const antigravitySource = { provider: "antigravity" as const, hostId: "mac", homePath: "/b" };
-    const merged = mergeUsage(
-      [
-        environment(
-          "env-a",
-          summary(
-            [
-              bucket({
-                provider: "antigravity",
-                model: "claude-opus-4-6-thinking",
-                costUsd: 5,
-              }),
-              bucket({
-                provider: "abacus",
-                model: "deepseek-ai/DeepSeek-V4.1-Flash",
-                costUsd: 2,
-              }),
-              bucket({
-                provider: "abacus",
-                model: "zai-org/GLM-5.3-Flash",
-                costUsd: 1,
-              }),
-            ],
-            [abacusSource, antigravitySource],
-          ),
-        ),
-      ],
-      USAGE_CONTRACT_VERSION,
-    );
 
-    const modelNames = merged.models.map((m) => m.model);
-    expect(modelNames).toContain("claude-opus-4.6");
-    expect(modelNames).toContain("deepseek-v4.1-flash");
-    expect(modelNames).toContain("glm-5.3-flash");
-  });
-
-  it("tracks credits for abacus and computes subscriptionTotals excluding abacus", () => {
-    const codexSource = { provider: "codex" as const, hostId: "mac", homePath: "/a" };
-    const abacusSource = { provider: "abacus" as const, hostId: "mac", homePath: "/b" };
-    const merged = mergeUsage(
-      [
-        environment(
-          "env-a",
-          summary(
-            [
-              bucket({
-                provider: "codex",
-                model: "gpt-5-codex",
-                costUsd: 1.5,
-                totals: {
-                  uncachedInputTokens: 1000,
-                  cachedInputTokens: 200,
-                  cacheCreationTokens: 0,
-                  outputTokens: 300,
-                  reasoningTokens: 50,
-                },
-              }),
-              bucket({
-                provider: "abacus",
-                model: "deepseek-v4.1-flash",
-                costUsd: 0.25,
-                credits: 500,
-                totals: {
-                  uncachedInputTokens: 5000,
-                  cachedInputTokens: 0,
-                  cacheCreationTokens: 0,
-                  outputTokens: 1000,
-                  reasoningTokens: 0,
-                },
-              }),
-            ],
-            [codexSource, abacusSource],
-          ),
-        ),
-      ],
-      USAGE_CONTRACT_VERSION,
-    );
-
-    // Overall aggregate includes both
-    expect(merged.costUsd).toBe(1.75);
-    expect(merged.totalTokens).toBe(7500);
-
-    // Subscription-only metrics exclude abacus
-    expect(merged.subscriptionCostUsd).toBe(1.5);
-    expect(merged.subscriptionTotalTokens).toBe(1500);
-    expect(merged.subscriptionTotals.uncachedInputTokens).toBe(1000);
-    expect(merged.subscriptionTotals.cachedInputTokens).toBe(200);
-    expect(merged.subscriptionTotals.outputTokens).toBe(300);
-
-    // Abacus provider totals have credits
-    const abacusProvider = merged.providers.find((p) => p.provider === "abacus");
-    expect(abacusProvider?.credits).toBe(500);
-    expect(abacusProvider?.costUsd).toBe(0.25);
-
-    // Abacus model totals have credits
-    const abacusModel = merged.models.find((m) => m.provider === "abacus");
-    expect(abacusModel?.credits).toBe(500);
-    expect(abacusModel?.costUsd).toBe(0.25);
-  });
 
   it("separates subscription and credit-based models for codex spillover", () => {
     const codexSource = { provider: "codex" as const, hostId: "mac", homePath: "/a" };

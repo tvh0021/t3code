@@ -46,11 +46,6 @@ export const PROVIDER_PRESENTATION = {
     color: "#4d9f8a",
     driverKind: ProviderDriverKind.make("pi"),
   },
-  abacus: {
-    label: "ChatLLM",
-    color: "#8b5cf6",
-    driverKind: ProviderDriverKind.make("abacus"),
-  },
   muse: {
     label: "Muse Code",
     color: "#0866ff",

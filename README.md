@@ -5,7 +5,7 @@
 </p>
 
 > [!NOTE]
-> **This is T3 Code Personal**: upstream T3 Code plus ChatLLM, Zed, and deeper usage tracking. See [what the fork adds and how to install it](docs/personal/README.md), or download a build from [Releases](https://github.com/tvh0021/t3code/releases). The rest of this README is upstream's.
+> **This is T3 Code Personal**: upstream T3 Code plus Zed and deeper usage tracking. See [what the fork adds and how to install it](docs/personal/README.md), or download a build from [Releases](https://github.com/tvh0021/t3code/releases). The rest of this README is upstream's.
 
 <h1 align="center">T3 Code</h1>
 

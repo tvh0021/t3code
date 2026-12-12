@@ -21,20 +21,10 @@ export const UsageProviderKind = Schema.Literals([
   "opencode",
   "antigravity",
   "pi",
-  "abacus",
   "muse",
 ]);
 export type UsageProviderKind = typeof UsageProviderKind.Type;
 
-export const ABACUS_CREDIT_COST_USD = 0.0005;
-
-export function abacusCreditsToUsd(credits: number): number {
-  return credits * ABACUS_CREDIT_COST_USD;
-}
-
-export function usdToAbacusCredits(usd: number): number {
-  return usd / ABACUS_CREDIT_COST_USD;
-}
 
 const CODEX_CREDIT_COST_USD = 0.04;
 

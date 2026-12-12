@@ -30,7 +30,6 @@ export const PROVIDER_LABEL: Record<UsageProviderKind, string> = {
   opencode: "OpenCode",
   antigravity: "Antigravity",
   pi: "Pi",
-  abacus: "ChatLLM",
   muse: "Muse Code",
 };
 

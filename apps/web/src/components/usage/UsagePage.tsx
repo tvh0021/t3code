@@ -691,7 +691,7 @@ function UsageOverview({
     (provider) => providersWithData.has(provider) || loading.providers.has(provider),
   );
   const chartLoadingProviders = new Set(
-    activeProviders.filter((provider) => provider !== "abacus" && loadingProviders.has(provider)),
+    activeProviders.filter((provider) => loadingProviders.has(provider)),
   );
   const sourceMessages = usageSourceMessages(
     selectedEnvironments.flatMap(
@@ -709,7 +709,7 @@ function UsageOverview({
     merged.models,
     breakdown === "model" && metric === "tokens",
   );
-  const chartProviders = activeProviders.filter((provider) => provider !== "abacus");
+  const chartProviders = activeProviders;
   const breakdownPeak = merged.models.reduce(
     (peak, model) => Math.max(peak, metric === "tokens" ? model.totalTokens : model.costUsd),
     0,

@@ -1,9 +1,7 @@
 import {
-  abacusCreditsToUsd,
   codexCreditsToUsd,
   normalizeUsageModel,
   USAGE_MERGE_COMPATIBLE_SINCE,
-  usdToAbacusCredits,
   type EnvironmentId,
   type UsageBucket,
   type UsageProviderKind,
@@ -486,18 +484,12 @@ export function mergeUsage(
 
       const modelName = normalizeUsageModel(bucket.model);
       const isCodexAutoReview = bucket.provider === "codex" && modelName === "codex-auto-review";
-      const rawBucketCredits =
-        bucket.credits ??
-        (bucket.provider === "abacus"
-          ? bucket.costUsd > 0
-            ? usdToAbacusCredits(bucket.costUsd)
-            : 0
-          : 0);
+      const rawBucketCredits = bucket.credits ?? 0;
       const bucketCredits = isCodexAutoReview ? 0 : rawBucketCredits;
 
       // Preserve a pre-existing credit bucket for auto-review so both legacy
       // rows remain visible, but force its accounting to zero.
-      const isCreditBased = bucket.provider === "abacus" || rawBucketCredits > 0;
+      const isCreditBased = rawBucketCredits > 0;
       const isSubscription = !isCreditBased;
       const bucketCostUsd = isCodexAutoReview ? 0 : bucket.costUsd;
 
@@ -554,9 +546,7 @@ export function mergeUsage(
       const bucketCost =
         bucket.provider === "codex" && isCreditBased
           ? codexCreditsToUsd(bucketCredits)
-          : bucket.provider === "abacus"
-            ? abacusCreditsToUsd(bucketCredits)
-            : bucketCostUsd;
+          : bucketCostUsd;
 
       if (isCreditBased) totalCreditCostUsd += bucketCost;
       model.costUsd += bucketCost;
@@ -658,31 +648,14 @@ export function mergeUsage(
   const totalCostUsd = subscriptionCostUsd + totalCreditCostUsd;
 
   const providers: ProviderTotals[] = [...providerAccumulator.entries()]
-    .map(([provider, totals]) => {
-      const isChatLlm = provider === "abacus";
-      return {
-        provider,
-        costUsd: totals.costUsd,
-        ...(totals.credits > 0 || isChatLlm
-          ? { credits: Math.round(totals.credits * 100) / 100 }
-          : {}),
-        totalTokens: totals.totalTokens,
-        records: totals.records,
-        sessions: totals.sessions,
-        costShare: isChatLlm
-          ? totalCostUsd === 0
-            ? 0
-            : totals.costUsd / totalCostUsd
-          : subscriptionCostUsd === 0
-            ? 0
-            : totals.costUsd / subscriptionCostUsd,
-        tokenShare: isChatLlm
-          ? 0
-          : subscriptionTotalTokens === 0
-            ? 0
-            : totals.totalTokens / subscriptionTotalTokens,
-      };
-    })
+    .map(([provider, totals]) => ({
+      provider,
+      costUsd: totals.costUsd,
+      ...(totals.credits > 0 ? { credits: Math.round(totals.credits * 100) / 100 } : {}),
+      totalTokens: totals.totalTokens,
+      costShare: costUsd > 0 ? totals.costUsd / costUsd : 0,
+      tokenShare: totalTokens > 0 ? totals.totalTokens / totalTokens : 0,
+    }))
     .sort((a, b) => b.costUsd - a.costUsd);
 
   const models: ModelTotals[] = [...modelAccumulator.values()]

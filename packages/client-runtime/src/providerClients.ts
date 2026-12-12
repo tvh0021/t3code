@@ -1,5 +1,4 @@
 import {
-  AbacusSettings,
   AntigravitySettings,
   ClaudeSettings,
   CodexSettings,
@@ -74,15 +73,6 @@ export const providerClients = makeProviderClientRegistry([
     modelFamilies: ["Gemini "],
     acpRegistryAgentIds: ["antigravity-acp"],
     settingsSchema: AntigravitySettings,
-  },
-  {
-    driverKind: ProviderDriverKind.make("abacus"),
-    label: "ChatLLM",
-    settingsSchema: AbacusSettings,
-    // The server redacts the saved key; the field lets users set it per instance.
-    environmentFields: [
-      { name: "ABACUS_API_KEY", label: mFallback(msg("Abacus API key")), sensitive: true },
-    ],
   },
   {
     driverKind: ProviderDriverKind.make("zed"),

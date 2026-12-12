@@ -817,7 +817,6 @@ export interface ProviderAdapterV2SessionRuntime {
   readonly subscribeEvents?: Effect.Effect<ProviderAdapterV2EventSubscription>;
   readonly hasPendingBackgroundWork?: Effect.Effect<boolean>;
   /** Keeps an idle runtime loaded without vetoing handoff or detach. */
-  readonly holdsIdleRelease?: Effect.Effect<boolean>;
   /** Root-subscription probe; replacement checks opt in to subagents owned by the live process. */
   readonly hasPendingBackgroundWorkForThread?: (
     providerThread: OrchestrationV2ProviderThread,

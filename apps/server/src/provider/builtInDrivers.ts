@@ -14,7 +14,6 @@ import type {
   AnyProviderDriver,
   ProviderUsageReaderEnv,
 } from "@t3tools/provider-core/server/driver";
-import { AbacusDriver, type AbacusDriverEnv } from "./Drivers/AbacusDriver.ts";
 import { ZedDriver, type ZedDriverEnv } from "./Drivers/ZedDriver.ts";
 import { KiroDriver, type KiroDriverEnv } from "@t3tools/provider-kiro/server";
 
@@ -29,7 +28,6 @@ export type BuiltInDriversEnv =
   | OpenCodeDriverEnv
   | PiDriverEnv
   | MuseDriverEnv
-  | AbacusDriverEnv
   | ZedDriverEnv;
 
 export const BUILT_IN_DRIVERS: ReadonlyArray<AnyProviderDriver<BuiltInDriversEnv>> = [
@@ -43,7 +41,6 @@ export const BUILT_IN_DRIVERS: ReadonlyArray<AnyProviderDriver<BuiltInDriversEnv
   PiDriver,
   MuseDriver,
   AcpRegistryDriver,
-  AbacusDriver,
   ZedDriver,
 ];
 

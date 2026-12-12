@@ -72,7 +72,6 @@ vi.mock("../../../../packages/provider-muse/src/server/sdk.ts", async (importOri
     ),
   };
 });
-import { appendProviderTurnUsage } from "./providerTurnUsageWriter.ts";
 
 const encodeUnknownJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const encodeUnknownJsonString = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

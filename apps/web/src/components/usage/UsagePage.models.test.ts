@@ -57,14 +57,14 @@ describe("organizeUsageModels", () => {
   it("splits models into subscription and credit-based groups while preserving ordering", () => {
     const models: ModelTotals[] = [
       makeModel({ model: "gpt-5.6-sol", costUsd: 12.0, isCreditBased: false }),
-      makeModel({ model: "chatllm-fast", costUsd: 8.0, isCreditBased: true, credits: 200 }),
+      makeModel({ model: "codex-credits-fast", costUsd: 8.0, isCreditBased: true, credits: 200 }),
       makeModel({ model: "claude-sonnet-5-5", costUsd: 4.0, isCreditBased: false }),
-      makeModel({ model: "chatllm-smart", costUsd: 15.0, isCreditBased: true, credits: 375 }),
+      makeModel({ model: "codex-credits-smart", costUsd: 15.0, isCreditBased: true, credits: 375 }),
     ];
 
     const { subscriptionModels, creditModels } = organizeUsageModels(models);
 
     expect(subscriptionModels.map((m) => m.model)).toEqual(["gpt-5.6-sol", "claude-sonnet-5-5"]);
-    expect(creditModels.map((m) => m.model)).toEqual(["chatllm-smart", "chatllm-fast"]);
+    expect(creditModels.map((m) => m.model)).toEqual(["codex-credits-smart", "codex-credits-fast"]);
   });
 });

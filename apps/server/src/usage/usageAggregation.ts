@@ -70,7 +70,7 @@ interface MutableBucket {
 }
 
 /**
- * Credit-billed records (ChatLLM, Codex credits) carry the credits spent.
+ * Credit-billed records (Codex credits) carry the credits spent.
  * Credit and subscription usage of one model land in separate buckets.
  * Codex records also carry the raw account balance and its snapshot timestamp,
  * which `reconcileCodexCreditUsage` turns into credits across rollouts.
@@ -727,7 +727,7 @@ export class UsageAggregator {
         ...(sourcePath === "" ? {} : { sourcePath }),
         totals: { ...bucket.totals },
         costUsd: bucket.costUsd,
-        ...(provider === "abacus" || bucket.credits > 0
+        ...(bucket.credits > 0
           ? { credits: Math.round(bucket.credits * 100) / 100 }
           : {}),
         cacheSavingsUsd: bucket.cacheSavingsUsd,

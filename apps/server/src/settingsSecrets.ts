@@ -1,5 +1,4 @@
 import {
-  AbacusSettings,
   AntigravitySettings,
   ClaudeSettings,
   CloudSpeechCredentials,
@@ -38,7 +37,6 @@ const providerSecretFields = new Map([
   ["claudeAgent", secretSettingsFields(ClaudeSettings)],
   ["antigravity", secretSettingsFields(AntigravitySettings)],
   ["zed", secretSettingsFields(ZedSettings)],
-  ["abacus", secretSettingsFields(AbacusSettings)],
   ...[cursorClient, kiroClient, museClient, openCodeClient, piClient, acpRegistryClient].map(
     (definition) =>
       [definition.driverKind, secretSettingsFields(definition.settingsSchema)] as const,

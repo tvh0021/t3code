@@ -19,11 +19,7 @@ export function resolveProviderInstanceDisplayName(
 ): string {
   const trimmedSnapshotName = snapshot.displayName?.trim();
   const kindLabel = PROVIDER_DISPLAY_NAMES[snapshot.driver] ?? humanizeSlug(snapshot.driver);
-  // Personal builds named the ChatLLM driver "Abacus"; show the current brand instead.
-  const isLegacyDriverName =
-    snapshot.driver === "abacus" && trimmedSnapshotName?.toLowerCase() === "abacus";
-  if (trimmedSnapshotName && trimmedSnapshotName !== kindLabel && !isLegacyDriverName)
-    return trimmedSnapshotName;
+  if (trimmedSnapshotName && trimmedSnapshotName !== kindLabel) return trimmedSnapshotName;
   if (snapshot.instanceId !== defaultInstanceIdForDriver(snapshot.driver)) {
     const humanized = humanizeSlug(snapshot.instanceId);
     if (humanized.length > 0) return humanized;

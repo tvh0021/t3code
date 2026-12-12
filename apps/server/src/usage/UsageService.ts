@@ -36,8 +36,6 @@ import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
-import { makeAbacusLedgerScanner } from "./abacusLedger.ts";
-import { AbacusDriver } from "../provider/Drivers/AbacusDriver.ts";
 import { formatMalformedUsageWarning } from "@t3tools/shared/usageFormat";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -124,44 +122,6 @@ const scanReaders = BUILT_IN_USAGE_DRIVERS.flatMap((driver) =>
   driver.usage?.kind === "scan" ? [{ driver, reader: driver.usage }] : [],
 );
 
-/** Reads ChatLLM's `credits` field from a usage line the writer produced. */
-function abacusCredits(parsed: unknown): number | null {
-  if (typeof parsed !== "object" || parsed === null) return null;
-  const info = (parsed as { payload?: { info?: { last_token_usage?: { credits?: unknown } } } })
-    .payload?.info;
-  const credits = info?.last_token_usage?.credits;
-  return typeof credits === "number" && Number.isFinite(credits) && credits > 0 ? credits : null;
-}
-
-function asAbacusRecords(
-  records: readonly CreditedUsageRecord[],
-  parsed: () => unknown,
-): readonly CreditedUsageRecord[] {
-  if (records.length === 0) return records;
-  const parsedCredits = abacusCredits(parsed());
-  return records.map((record): CreditedUsageRecord => {
-    const credits = parsedCredits ?? record.credits;
-    return {
-      ...record,
-      provider: "abacus",
-      ...(credits != null ? { credits } : {}),
-    };
-  });
-}
-
-/**
- * ChatLLM turns written by `providerTurnUsageWriter` in Codex rollout shape,
- * plus the credits each turn spent.
- */
-const abacusUsageFormat: TranscriptUsageFormat<CodexScanState> = {
-  selectFields: codexUsageFormat.selectFields,
-  usageMarkers: codexUsageFormat.usageMarkers,
-  parseLine: (line, state) =>
-    asAbacusRecords(codexUsageFormat.parseLine(line, state), () => JSON.parse(line)),
-  parseProjected: (projected, state) =>
-    asAbacusRecords(codexUsageFormat.parseProjected(projected, state), () => projected),
-  ...(codexUsageFormat.state === undefined ? {} : { state: codexUsageFormat.state }),
-};
 
 const providerRateModels = new Map(
   BUILT_IN_USAGE_DRIVERS.flatMap(({ usage }) =>
@@ -171,7 +131,6 @@ const providerRateModels = new Map(
 
 const transcriptFormats = new Map<UsageProviderKind, TranscriptUsageFormat<unknown>>([
   ...transcriptReaders.map(({ reader }) => [reader.provider, reader.format] as const),
-  ["abacus", abacusUsageFormat as TranscriptUsageFormat<unknown>],
   ["grok", grokUsageFormat],
 ]);
 
@@ -365,7 +324,6 @@ export const make = Effect.gen(function* () {
   const settingsService = yield* ServerSettings.ServerSettingsService;
   const httpClient = yield* HttpClient.HttpClient;
   const hostEnvironment = yield* HostProcess.Environment;
-  const scanAbacusLedger = yield* makeAbacusLedgerScanner(config.stateDir);
   const hostPlatform = yield* HostProcess.Platform;
   const hostScope = hostEnvironment[DESKTOP_HOST_SCOPE_ENV]?.trim();
   // A mount or a directory's on-disk name does not change under a running server.
@@ -814,57 +772,6 @@ export const make = Effect.gen(function* () {
     const dirs: Array<TranscriptSource> = [];
     const pending: Array<ScannedDir> = [];
     const seen = new Set<string>();
-    const registerSource = Effect.fnUntraced(function* (
-      provider: UsageProviderKind,
-      format: TranscriptUsageFormat<unknown>,
-      directory: string,
-      fileName: string | undefined,
-      refreshing?: true,
-    ) {
-      if (refreshing) {
-        const key = `${provider}\0${directory}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        pending.push({ provider, dir: directory, volumeId: "", files: [], refreshing });
-        return;
-      }
-      const sourceKey = provider + "\0" + directory;
-      const previous = sourceCache.get(sourceKey);
-      const dir = yield* fileSystem
-        .realPath(directory)
-        .pipe(Effect.orElseSucceed(() => previous?.dir ?? directory));
-      const currentVolumeId = yield* Effect.promise(() => readDirectoryVolumeId(dir));
-      const hasRetainedHistory = fileCache
-        .entries()
-        .some(
-          ([filePath, entry]) =>
-            entry.provider === provider &&
-            entry.mtimeMs >= retentionCutoffMs &&
-            (entry.records.length + entry.tailRecords.length > 0 ||
-              entry.malformedRecords.length > 0) &&
-            isWithinDirectory(filePath, dir),
-        );
-      const volumeId =
-        previous?.dir === dir && (hasRetainedHistory || !currentVolumeId)
-          ? previous.volumeId || currentVolumeId
-          : currentVolumeId;
-      if (previous?.dir !== dir || previous.volumeId !== volumeId) {
-        sourceCache.set(sourceKey, { dir, volumeId });
-        cacheDirty = true;
-      }
-      const key = `${provider}\0${dir}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      const sourceId = yield* physicalSourceId(dir);
-      dirs.push({
-        provider,
-        format,
-        dir,
-        volumeId,
-        ...(sourceId === undefined ? {} : { physicalSourceId: sourceId }),
-        ...(fileName === undefined ? {} : { fileName }),
-      });
-    });
     const sources = yield* Effect.forEach(transcriptReaders, ({ driver, reader }) =>
       Effect.gen(function* () {
         const directories = yield* Effect.forEach(
@@ -957,13 +864,6 @@ export const make = Effect.gen(function* () {
         });
       }
     }
-    // ChatLLM turns are logged by the server itself; see `providerTurnUsageWriter`.
-    yield* registerSource(
-      "abacus",
-      abacusUsageFormat,
-      path.join(config.stateDir, "usage", "abacus", "sessions"),
-      undefined,
-    );
     return { dirs, pending };
   });
 
@@ -2026,18 +1926,6 @@ export const make = Effect.gen(function* () {
       cacheDirty = true;
     }
 
-    const billedDays = new Map<UsageProviderKind, Set<string>>();
-    for (const [index, files] of retainedByDir.entries()) {
-      const provider = scannedDirs[index]?.provider;
-      if (provider === undefined) continue;
-      for (const file of files) {
-        for (const { billingDay } of file.records) {
-          if (billingDay === undefined) continue;
-          const days = billedDays.get(provider) ?? new Set();
-          billedDays.set(provider, days.add(billingDay));
-        }
-      }
-    }
 
     // The models priced below, as UsageAggregator resolves them: an alias replaces rateModel.
     const rateModels = new Set<string>();

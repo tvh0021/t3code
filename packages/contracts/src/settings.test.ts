@@ -8,7 +8,6 @@ import {
   ProviderInstanceEnvironment,
   ProviderInstanceId,
 } from "./providerInstance.ts";
-import { ABACUS_DEFAULT_API_BASE_URL, AbacusSettings } from "./forkProviderSettings.ts";
 import {
   AntigravitySettings,
   ClientSettingsSchema,
@@ -39,8 +38,6 @@ const encodeServerSettings = Schema.encodeSync(ServerSettings);
 const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 const decodeAntigravitySettings = Schema.decodeUnknownSync(AntigravitySettings);
-const decodeAbacusSettings = Schema.decodeUnknownSync(AbacusSettings);
-const encodeAbacusSettings = Schema.encodeSync(AbacusSettings);
 
 describe("storage cleanup settings", () => {
   it("keeps cleanup disabled for existing installations", () => {
@@ -182,32 +179,6 @@ describe("Antigravity settings", () => {
   });
 });
 
-describe("Abacus settings", () => {
-  it("applies disabled defaults to an empty Abacus instance config", () => {
-    expect(decodeAbacusSettings({})).toEqual({
-      enabled: false,
-      apiBaseUrl: ABACUS_DEFAULT_API_BASE_URL,
-      sessionCookie: "",
-      customModels: [],
-    });
-  });
-
-  it("round-trips a custom endpoint, session cookie, and configured model IDs", () => {
-    const configured = decodeAbacusSettings({
-      enabled: true,
-      apiBaseUrl: "https://example.test/routellm/v1",
-      sessionCookie: "session=test-cookie",
-      customModels: ["route-llm", "account-route"],
-    });
-
-    expect(encodeAbacusSettings(configured)).toEqual({
-      enabled: true,
-      apiBaseUrl: "https://example.test/routellm/v1",
-      sessionCookie: "session=test-cookie",
-      customModels: ["route-llm", "account-route"],
-    });
-  });
-});
 
 describe("resolveIdleCompaction", () => {
   it("lets a Claude instance override the global default", () => {
