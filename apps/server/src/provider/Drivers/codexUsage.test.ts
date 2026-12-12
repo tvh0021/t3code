@@ -308,7 +308,6 @@ describe("parseCodexLine", () => {
     expect(codexUsageFormat.readMalformedRecords?.(state).length).toBe(0);
   });
 
-
   it("carries the credit balance through to reconciliation, which prices the drop", () => {
     const state = initialCodexScanState();
     parseCodexLine(sessionMeta, state);
@@ -652,6 +651,65 @@ describe("parseCodexLine", () => {
     // Another home is another account with its own baseline.
     expect(credits(2)).toBe(10);
     expect(reconciled[3]).toBe(claudeFiles);
+  });
+
+  it("preserves file and records array identity when reconciliation changes nothing", () => {
+    const untouchedRecord = {
+      provider: "codex" as const,
+      timestampMs: 1_786_000_000_000,
+      model: "gpt-5.4",
+      sessionId: "untouched",
+      totals: {
+        uncachedInputTokens: 10,
+        cachedInputTokens: 0,
+        cacheCreationTokens: 0,
+        outputTokens: 5,
+        reasoningTokens: 0,
+      },
+      reportedCostUsd: null,
+      speed: "standard" as const,
+      dedupeKey: null,
+    };
+    const untouchedFile: {
+      path: string;
+      records: Parameters<typeof reconcileCodexCreditUsage>[0][number]["records"];
+    } = { path: "untouched.jsonl", records: [untouchedRecord] };
+    const creditedFile: {
+      path: string;
+      records: Parameters<typeof reconcileCodexCreditUsage>[0][number]["records"];
+    } = {
+      path: "credited.jsonl",
+      records: [
+        {
+          ...untouchedRecord,
+          sessionId: "credited",
+          timestampMs: 1_786_000_001_000,
+          creditBalance: 100,
+        },
+        {
+          ...untouchedRecord,
+          sessionId: "credited",
+          timestampMs: 1_786_000_002_000,
+          creditBalance: 94,
+        },
+      ],
+    };
+
+    const reconciled = reconcileCodexCreditUsage([untouchedFile, creditedFile]);
+    expect(reconciled[0]).toBe(untouchedFile);
+    expect(reconciled[0]?.records).toBe(untouchedFile.records);
+    expect(reconciled[1]?.records[1]?.credits).toBe(6);
+
+    const untouchedDir = [untouchedFile];
+    const dirs = [
+      { provider: "codex", dir: "/home/a/.codex/sessions" },
+      { provider: "codex", dir: "/home/a/.codex/archived_sessions" },
+    ];
+    const byHome = reconcileCodexCreditUsageByHome(dirs, [untouchedDir, [creditedFile]]);
+    expect(byHome[0]).toBe(untouchedDir);
+    expect(byHome[0]?.[0]).toBe(untouchedFile);
+    expect(byHome[0]?.[0]?.records).toBe(untouchedFile.records);
+    expect(byHome[1]?.[0]?.records[1]?.credits).toBe(6);
   });
 
   it("excludes codex-auto-review turns at parse time", () => {

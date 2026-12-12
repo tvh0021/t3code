@@ -266,5 +266,70 @@ describe("Antigravity usage limits", () => {
         expect(yield* usage.accountEmail).toBe(expected);
       }).pipe(Effect.scoped),
     );
+
+    it.effect(
+      "unlinks a legacy usage-home/Library/Keychains symlink before file-token probes and on clear, without removing a real directory",
+      () =>
+        Effect.gen(function* () {
+          if (yield* HostProcess.isWindows) return;
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-keychain-cleanup-" });
+          const profileDirectory = path.join(root, "profile");
+          const fakeKeychainsTarget = path.join(root, "real-keychains");
+          const usageKeychainsPath = path.join(
+            profileDirectory,
+            "usage-home",
+            "Library",
+            "Keychains",
+          );
+          yield* fs.makeDirectory(fakeKeychainsTarget, { recursive: true });
+          yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"), {
+            recursive: true,
+          });
+          yield* fs.writeFileString(
+            path.join(profileDirectory, "antigravity-acp", "antigravity-oauth-token"),
+            "instance-token",
+          );
+          yield* fs.makeDirectory(path.dirname(usageKeychainsPath), { recursive: true });
+          yield* fs.symlink(fakeKeychainsTarget, usageKeychainsPath);
+
+          const executablePath = path.join(root, "agy");
+          yield* fs.writeFileString(
+            executablePath,
+            [
+              "#!/bin/sh",
+              `[ ! -L "$HOME/Library/Keychains" ] && [ ! -e "$HOME/Library/Keychains" ] || exit 7`,
+              `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+            ].join("\n") + "\n",
+          );
+          yield* fs.chmod(executablePath, 0o755);
+
+          const usage = yield* makeAntigravityUsageProbe({
+            profileDirectory,
+            authMethod: "oauth-personal",
+            environment: { PATH: "/usr/bin:/bin", HOME: USER_HOME },
+            executable: Effect.succeed({ executablePath, version: "1.5.22" }),
+          });
+
+          const limits = yield* usage.probe;
+          expect(limits.unavailable).toBeUndefined();
+          expect(yield* fs.exists(usageKeychainsPath)).toBe(false);
+          expect(yield* fs.exists(fakeKeychainsTarget)).toBe(true);
+
+          // Recreate symlink and verify sign-out (`clear`) unlinks it.
+          yield* fs.symlink(fakeKeychainsTarget, usageKeychainsPath);
+          yield* usage.clear;
+          expect(yield* fs.exists(usageKeychainsPath)).toBe(false);
+          expect(yield* fs.exists(fakeKeychainsTarget)).toBe(true);
+
+          // A real directory at usage-home/Library/Keychains must not be removed by clear or probe.
+          yield* fs.makeDirectory(usageKeychainsPath, { recursive: true });
+          const sentinel = path.join(usageKeychainsPath, "keep");
+          yield* fs.writeFileString(sentinel, "ok");
+          yield* usage.clear;
+          expect(yield* fs.exists(sentinel)).toBe(true);
+        }).pipe(Effect.scoped),
+    );
   });
 });

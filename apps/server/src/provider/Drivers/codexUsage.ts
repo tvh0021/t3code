@@ -674,11 +674,15 @@ export function reconcileCodexCreditUsage<
     }
   }
 
-  return normalizedFiles.map((file, fIdx) => ({
-    ...file,
-    records: file.records.map((rec, rIdx) => {
+  return normalizedFiles.map((file, fIdx) => {
+    let changed = false;
+    const nextRecords = file.records.map((rec, rIdx) => {
       const update = updates.get(`${fIdx}:${rIdx}`);
-      if (update !== undefined) {
+      if (
+        update !== undefined &&
+        (rec.credits !== update.credits || rec.reportedCostUsd !== update.reportedCostUsd)
+      ) {
+        changed = true;
         return {
           ...rec,
           credits: update.credits,
@@ -686,8 +690,9 @@ export function reconcileCodexCreditUsage<
         };
       }
       return rec;
-    }),
-  }));
+    });
+    return changed ? { ...file, records: nextRecords } : file;
+  });
 }
 
 /**
@@ -715,8 +720,10 @@ export function reconcileCodexCreditUsageByHome<
     const reconciled = reconcileCodexCreditUsage(indexes.flatMap((index) => filesByDir[index]!));
     let offset = 0;
     for (const index of indexes) {
-      const count = filesByDir[index]!.length;
-      result[index] = reconciled.slice(offset, offset + count);
+      const original = filesByDir[index]!;
+      const count = original.length;
+      const slice = reconciled.slice(offset, offset + count);
+      result[index] = slice.every((file, i) => file === original[i]) ? original : slice;
       offset += count;
     }
   }

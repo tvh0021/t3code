@@ -262,16 +262,27 @@ export function decodeScanCache(
       const slot16 = row[16];
       const slot17 = row[17];
       // Fork v6 stored [credits, creditBalance] at 12..13; v7+ stores unresolvedServiceTierTurnId at 12,
-      // [credits, creditBalance] at 13..14, v18+ stores cacheCreation1hTokens at 15 (upstream v13..v17 used 13)
-      // and creditBalanceTimestampMs at 16, and v19+ stores modelCalls at 17.
+      // [credits, creditBalance] at 13..14, v18+ stores cacheCreation1hTokens at 15 (upstream v13..v18 used 13)
+      // and creditBalanceTimestampMs at 16, and v19+ stores modelCalls at 17 (upstream v18 used 14).
       const unresolvedServiceTierTurnId = supportsUnresolvedTier ? slot12 : undefined;
-      const isUpstreamV13ToV17 = version >= 13 && version <= 17 && row.length === 14;
-      const credits = version === 6 ? slot12 : isUpstreamV13ToV17 ? undefined : slot13;
-      const creditBalance = version === 6 ? slot13 : isUpstreamV13ToV17 ? undefined : slot14;
-      const rawCacheCreation1h = isUpstreamV13ToV17 ? slot13 : slot15;
+      const isUpstreamV13ToV18Cache1h = version >= 13 && version <= 18 && row.length === 14;
+      const isUpstreamV18ModelCalls =
+        version === 18 &&
+        row.length === 15 &&
+        provider !== "codex" &&
+        typeof slot13 === "number" &&
+        typeof slot14 === "number";
+      const isUpstreamV13ToV18 = isUpstreamV13ToV18Cache1h || isUpstreamV18ModelCalls;
+      const credits = version === 6 ? slot12 : isUpstreamV13ToV18 ? undefined : slot13;
+      const creditBalance = version === 6 ? slot13 : isUpstreamV13ToV18 ? undefined : slot14;
+      const rawCacheCreation1h = isUpstreamV13ToV18 ? slot13 : slot15;
       const cacheCreation1h = rawCacheCreation1h === undefined ? 0 : rawCacheCreation1h;
-      const creditBalanceTimestampMs = version >= 18 ? slot16 : undefined;
-      const modelCalls = version >= 19 && slot17 !== undefined ? slot17 : 1;
+      const creditBalanceTimestampMs = version >= 18 && !isUpstreamV13ToV18 ? slot16 : undefined;
+      const modelCalls = isUpstreamV18ModelCalls
+        ? slot14
+        : version >= 19 && slot17 !== undefined
+          ? slot17
+          : 1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;

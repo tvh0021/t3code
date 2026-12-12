@@ -142,6 +142,13 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     "antigravity-cli",
     "antigravity-oauth-token",
   );
+  const usageKeychainsPath = path.join(usageHome, "Library", "Keychains");
+  const unlinkUsageKeychains = fs.lstat(usageKeychainsPath).pipe(
+    Effect.flatMap((info) =>
+      info.type === "SymbolicLink" ? fs.remove(usageKeychainsPath, { force: true }) : Effect.void,
+    ),
+    Effect.ignore,
+  );
 
   const read = Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
@@ -152,6 +159,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     const hasToken = yield* fs.exists(tokenPath);
     if (!hasToken) {
       yield* fs.remove(usageTokenPath, { force: true });
+      yield* unlinkUsageKeychains;
       // Personal sign-ins only: for Gemini Enterprise, agy reports buckets that ignore the shared quota pool.
       if (input.authMethod !== "oauth-personal") {
         return makeUnavailableUsageLimits({
@@ -174,6 +182,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     }
     yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
     if (hasToken) {
+      // Remove any legacy 0.18.2 Keychains symlink so file-token probes stay isolated.
+      yield* unlinkUsageKeychains;
       // Copy each time so the read follows the instance's current sign-in, not an older account.
       yield* fs.copyFile(tokenPath, usageTokenPath);
       yield* fs.chmod(usageTokenPath, 0o600);
@@ -255,7 +265,9 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
             Effect.orElseSucceed(() => undefined),
           )
         : Effect.undefined,
-    // Sign-out removes the copied credential with the instance's own.
-    clear: fs.remove(usageTokenPath, { force: true }).pipe(Effect.ignore),
+    // Sign-out removes the copied credential and any legacy Keychains symlink with the instance's own.
+    clear: Effect.all([fs.remove(usageTokenPath, { force: true }), unlinkUsageKeychains], {
+      discard: true,
+    }).pipe(Effect.ignore),
   };
 });

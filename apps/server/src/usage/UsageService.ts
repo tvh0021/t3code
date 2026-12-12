@@ -59,9 +59,7 @@ import {
   UsageAggregator,
   type PreAggregatedFileRollup,
 } from "./usageAggregation.ts";
-import {
-  reconcileCodexCreditUsageByHome,
-} from "../provider/Drivers/codexUsage.ts";
+import { reconcileCodexCreditUsageByHome } from "../provider/Drivers/codexUsage.ts";
 import {
   createOverrideRateTable,
   isUnlistedModel,
@@ -117,7 +115,6 @@ const transcriptReaders = BUILT_IN_USAGE_DRIVERS.flatMap((driver) =>
 const scanReaders = BUILT_IN_USAGE_DRIVERS.flatMap((driver) =>
   driver.usage?.kind === "scan" ? [{ driver, reader: driver.usage }] : [],
 );
-
 
 const providerRateModels = new Map(
   BUILT_IN_USAGE_DRIVERS.flatMap(({ usage }) =>
@@ -1922,7 +1919,6 @@ export const make = Effect.gen(function* () {
       cacheDirty = true;
     }
 
-
     // The models priced below, as UsageAggregator resolves them: an alias replaces rateModel.
     const rateModels = new Set<string>();
     const addRateModel = (rawModel: string, rateModel: string | undefined) => {
@@ -2027,7 +2023,21 @@ export const make = Effect.gen(function* () {
       }
     }
 
-    const reconciledFilesByDir = reconcileCodexCreditUsageByHome(scannedDirs, filesByDir);
+    const correctedFilesByDir = resolvedAny
+      ? filesByDir.map((files) =>
+          files.map((file) => {
+            const replaced =
+              file.cached === undefined ? undefined : replacedCachedEntries.get(file.cached);
+            const records =
+              replaced !== undefined && file.records === file.cached!.records
+                ? replaced.records
+                : correctedBatch(file.records);
+            return records === file.records ? file : { ...file, records };
+          }),
+        )
+      : filesByDir;
+
+    const reconciledFilesByDir = reconcileCodexCreditUsageByHome(scannedDirs, correctedFilesByDir);
     const allFiles: DirFileEntry[] = [];
     const activeCachedFiles = new Map<DirFileEntry, CachedFile>();
     const seenCachedFiles = new Set<CachedFile>();

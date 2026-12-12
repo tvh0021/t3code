@@ -369,7 +369,7 @@ describe("scan cache round trip", () => {
     const savedState = { ...initialCodexScanState(), model: "gpt-6-astra", sessionId: "session-a" };
     const makeDoc = (
       version: number,
-      provider: "claude" | "codex",
+      provider: "claude" | "codex" | "grok",
       row: readonly unknown[],
       tail: readonly (readonly unknown[])[] = [],
     ) => ({
@@ -531,5 +531,38 @@ describe("scan cache round trip", () => {
       creditBalanceTimestampMs: 1_786_000_003_000,
       modelCalls: 3,
     });
+
+    // Upstream v18 puts cacheCreation1hTokens at slot 13 (length 14) and modelCalls at slot 14 (length 15).
+    const upstreamV18Claude = decodeScanCache(
+      makeDoc(18, "claude", [...baseRow, null, 7]),
+      TEST_FORMAT_MAP,
+    );
+    const upstreamClaudeRecord = upstreamV18Claude.get("/entry.jsonl")?.records[0];
+    expect(upstreamClaudeRecord?.cacheCreation1hTokens).toBe(7);
+    expect(upstreamClaudeRecord?.credits).toBeUndefined();
+    expect(upstreamClaudeRecord?.creditBalance).toBeUndefined();
+
+    const upstreamV18Grok = decodeScanCache(
+      makeDoc(18, "grok", [...baseRow, null, 0, 3]),
+      TEST_FORMAT_MAP,
+    );
+    const upstreamGrokRecord = upstreamV18Grok.get("/entry.jsonl")?.records[0];
+    expect(upstreamGrokRecord?.modelCalls).toBe(3);
+    expect(upstreamGrokRecord?.cacheCreation1hTokens).toBeUndefined();
+    expect(upstreamGrokRecord?.credits).toBeUndefined();
+    expect(upstreamGrokRecord?.creditBalance).toBeUndefined();
+
+    const forkV18CodexCredits = decodeScanCache(
+      makeDoc(18, "codex", [...baseRow, "turn-1", 5, 95]),
+      TEST_FORMAT_MAP,
+    );
+    const forkCodexRecord = forkV18CodexCredits.get("/entry.jsonl")?.records[0];
+    expect(forkCodexRecord).toMatchObject({
+      unresolvedServiceTierTurnId: "turn-1",
+      credits: 5,
+      creditBalance: 95,
+    });
+    expect(forkCodexRecord?.cacheCreation1hTokens).toBeUndefined();
+    expect(forkCodexRecord?.modelCalls).toBeUndefined();
   });
 });

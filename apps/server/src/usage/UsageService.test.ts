@@ -2508,7 +2508,6 @@ describe("UsageService", () => {
       }),
   );
 
-
   it.effect("retains removed-directory usage beyond 92 days only for windows it reaches", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse("2026-08-12T00:00:00Z"));
@@ -3164,7 +3163,11 @@ describe("UsageService", () => {
           ...baseSettings,
           providerInstances: {
             ...baseSettings.providerInstances,
-            codex: { driver: "codex" as const, enabled: true, config: { codexHome: NodePath.join(home, ".codex") } },
+            codex: {
+              driver: "codex" as const,
+              enabled: true,
+              config: { codexHome: NodePath.join(home, ".codex") },
+            },
           },
         };
         const codexSessions = NodePath.join(home, ".codex", "sessions", "2026", "04", "05");
@@ -3261,6 +3264,130 @@ describe("UsageService", () => {
         }).pipe(
           Effect.scoped,
           Effect.provide(layerService({ prefix: "usage-service-rollup-parity", home, settings })),
+        );
+      }),
+  );
+
+  it.effect(
+    "preserves resolved fast pricing alongside reconciled Codex credits and untouched Codex rollups",
+    () =>
+      Effect.gen(function* () {
+        const { home, settings } = yield* setup;
+        const sessions = NodePath.join(home, "codex", "sessions");
+        const creditedPath = NodePath.join(sessions, "credited-fast.jsonl");
+        const untouchedPath = NodePath.join(sessions, "untouched.jsonl");
+        const lines = (records: readonly unknown[]) =>
+          records.map((record) => encodeUnknownJsonString(record)).join("\n") + "\n";
+
+        yield* Effect.promise(async () => {
+          await NodeFSP.mkdir(sessions, { recursive: true });
+          await NodeFSP.writeFile(
+            creditedPath,
+            lines([
+              {
+                type: "session_meta",
+                payload: { id: "fast-credit-session", model_provider: "openai" },
+              },
+              {
+                type: "turn_context",
+                payload: { model: "gpt-6-custom-tier", turn_id: "fast-credit-turn" },
+              },
+              {
+                type: "event_msg",
+                timestamp: "2026-08-01T10:00:00Z",
+                payload: {
+                  type: "token_count",
+                  rate_limits: { credits: { balance: "100.0" } },
+                  info: {
+                    last_token_usage: { input_tokens: 0, output_tokens: 10 },
+                    total_token_usage: { input_tokens: 0, output_tokens: 10 },
+                  },
+                },
+              },
+              {
+                type: "event_msg",
+                timestamp: "2026-08-01T10:05:00Z",
+                payload: {
+                  type: "token_count",
+                  rate_limits: { credits: { balance: "92.5" } },
+                  info: {
+                    last_token_usage: { input_tokens: 0, output_tokens: 5 },
+                    total_token_usage: { input_tokens: 0, output_tokens: 15 },
+                  },
+                },
+              },
+            ]),
+          );
+          await NodeFSP.writeFile(
+            untouchedPath,
+            lines([
+              {
+                type: "session_meta",
+                payload: { id: "untouched-session", model_provider: "openai" },
+              },
+              {
+                type: "turn_context",
+                payload: { model: "gpt-6-custom-tier", turn_id: "untouched-turn" },
+              },
+              {
+                type: "event_msg",
+                timestamp: "2026-08-01T11:00:00Z",
+                payload: {
+                  type: "token_count",
+                  info: {
+                    last_token_usage: { input_tokens: 0, output_tokens: 3 },
+                    total_token_usage: { input_tokens: 0, output_tokens: 3 },
+                  },
+                },
+              },
+            ]),
+          );
+        });
+
+        yield* Effect.gen(function* () {
+          yield* seedCodexHistory({
+            id: "fast-credit-turn",
+            sessionId: "fast-credit-session",
+            model: "gpt-6-custom-tier",
+          });
+          const service = yield* UsageService.make;
+          const firstDaily = yield* service.readSummary(WINDOW);
+          const secondDaily = yield* service.readSummary(WINDOW);
+          const hourly = yield* service.readSummary({
+            ...WINDOW,
+            resolution: "hour",
+            sinceTime: "2026-08-01T00:00:00.000Z",
+            untilTime: "2026-08-02T00:00:00.000Z",
+          });
+
+          const totalCost = (summary: UsageSummary) =>
+            summary.buckets.reduce((sum, bucket) => sum + bucket.costUsd, 0);
+          const totalCredits = (summary: UsageSummary) =>
+            summary.buckets.reduce((sum, bucket) => sum + (bucket.credits ?? 0), 0);
+
+          // Record 1 (10 output @ fast rate 2 = 20) + Record 2 (7.5 credits @ $0.04 = 0.3) + untouched (3 @ standard 1 = 3).
+          for (const summary of [firstDaily, secondDaily, hourly]) {
+            assert.strictEqual(totalOutputTokens(summary), 18);
+            assert.strictEqual(totalCredits(summary), 7.5);
+            assert.closeTo(totalCost(summary), 23.3, 1e-6);
+          }
+        }).pipe(
+          Effect.scoped,
+          Effect.provide(
+            layerService({
+              prefix: "usage-fast-credit-rollup",
+              home,
+              settings,
+              ratesDocument: {
+                "gpt-6-custom-tier": {
+                  input_cost_per_token: 0,
+                  output_cost_per_token: 1,
+                  input_cost_per_token_priority: 0,
+                  output_cost_per_token_priority: 2,
+                },
+              },
+            }),
+          ),
         );
       }),
   );

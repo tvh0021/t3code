@@ -231,9 +231,13 @@ gone, and every mobile client now gets v6 without ChatLLM.
 
 **Now.** Limits shows reset countdowns for Zed besides upstream's providers.
 Antigravity limits come from upstream's `agy usage --json` probe (requires
-`agy >= 1.5.22`), which natively supports both per-instance
-`antigravity-oauth-token` files and macOS login Keychain sign-ins, with
-Gemini-first, shortest-window-first ordering (`sortUsageWindows`). Zed shows
+`agy >= 1.5.22`): per-instance `antigravity-oauth-token` file probes run
+isolated under `usage-home` (unlinking any legacy 0.18.2
+`usage-home/Library/Keychains` symlink before file-token probes and on
+sign-out), personal OAuth without a file token preserves real `HOME` so `agy`
+can read the macOS login Keychain, and business OAuth without a file token
+returns `unsupported` before launching `agy`. Windows use Gemini-first,
+shortest-window-first ordering (`sortUsageWindows`). Zed shows
 `$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances an ended
 billing period by calendar months and rereads spend once.
 
@@ -241,13 +245,14 @@ billing period by calendar months and rereads spend once.
 
 - 0.18.2 (AG-QUOTA-003): on macOS, `agy 1.5.x` authenticates through the login
   Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
-  absent while `usage-home` hid `$HOME/Library/Keychains`. When the file token
-  is missing on macOS, `antigravityUsageLimits.ts` checks Keychain metadata via
-  `security find-generic-password -s gemini -a antigravity` (without `-w` or `-g`)
-  and symlinks `usage-home/Library/Keychains` to `$HOME/Library/Keychains`,
-  unlinking it whenever a per-instance file token exists or on sign-out.
-  `AntigravityProvider.ts` bypasses the 5-minute usage refresh throttle when
-  the observed runtime version changes.
+  absent while `usage-home` hid `$HOME/Library/Keychains`. Fork 0.18.2 probed
+  Keychain metadata with `security` and symlinked `usage-home/Library/Keychains`
+  to `$HOME/Library/Keychains`. The 2026-12-12 sync adopted upstream's fallback
+  that preserves real `HOME` for personal OAuth without a file token (while
+  returning `unsupported` for business OAuth without a file token), and kept
+  symlink-only cleanup of legacy `usage-home/Library/Keychains` symlinks before
+  file-token probes and on sign-out. `AntigravityProvider.ts` still bypasses
+  the 5-minute usage refresh throttle when the observed runtime version changes.
 - 0.18.1: adopted upstream's `agy usage --json` probe in
   `antigravityUsageLimits.ts` (requires `agy >= 1.5.22`). Server normalization
   in `makeUsageLimits` sorts windows by window kind then ID, while the Limits
