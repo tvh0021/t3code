@@ -1451,9 +1451,13 @@ export const make = Effect.gen(function* () {
           };
           setFileCache(path, stored);
           cacheDirty = true;
-          return { path, records, malformedRecords, cached: stored };
+          const storedRecords =
+            stored.tailRecords.length === 0
+              ? stored.records
+              : [...stored.records, ...stored.tailRecords];
+          return { path, records: storedRecords, malformedRecords, cached: stored };
         }
-        return { path, records, malformedRecords };
+        return { path, records: correctedBatch(records), malformedRecords };
       },
     );
     const livePaths = new Set(files.map((file) => file.path));
@@ -2023,19 +2027,17 @@ export const make = Effect.gen(function* () {
       }
     }
 
-    const correctedFilesByDir = resolvedAny
-      ? filesByDir.map((files) =>
-          files.map((file) => {
-            const replaced =
-              file.cached === undefined ? undefined : replacedCachedEntries.get(file.cached);
-            const records =
-              replaced !== undefined && file.records === file.cached!.records
-                ? replaced.records
-                : correctedBatch(file.records);
-            return records === file.records ? file : { ...file, records };
-          }),
-        )
-      : filesByDir;
+    const correctedFilesByDir = filesByDir.map((files) =>
+      files.map((file) => {
+        const replaced =
+          file.cached === undefined ? undefined : replacedCachedEntries.get(file.cached);
+        const records =
+          replaced !== undefined && file.records === file.cached!.records
+            ? replaced.records
+            : correctedBatch(file.records);
+        return records === file.records ? file : { ...file, records };
+      }),
+    );
 
     const reconciledFilesByDir = reconcileCodexCreditUsageByHome(scannedDirs, correctedFilesByDir);
     const allFiles: DirFileEntry[] = [];

@@ -3359,6 +3359,13 @@ describe("UsageService", () => {
             sinceTime: "2026-08-01T00:00:00.000Z",
             untilTime: "2026-08-02T00:00:00.000Z",
           });
+          // Bump only the credited transcript's mtime so it triggers a full reparse that restores
+          // the saved fast tier without resolving any new tiers.
+          yield* Effect.promise(async () => {
+            const stat = await NodeFSP.stat(creditedPath);
+            await NodeFSP.utimes(creditedPath, stat.atime, stat.mtimeMs / 1000 + 2);
+          });
+          const reparsedDaily = yield* service.readSummary(WINDOW);
 
           const totalCost = (summary: UsageSummary) =>
             summary.buckets.reduce((sum, bucket) => sum + bucket.costUsd, 0);
@@ -3366,7 +3373,7 @@ describe("UsageService", () => {
             summary.buckets.reduce((sum, bucket) => sum + (bucket.credits ?? 0), 0);
 
           // Record 1 (10 output @ fast rate 2 = 20) + Record 2 (7.5 credits @ $0.04 = 0.3) + untouched (3 @ standard 1 = 3).
-          for (const summary of [firstDaily, secondDaily, hourly]) {
+          for (const summary of [firstDaily, secondDaily, hourly, reparsedDaily]) {
             assert.strictEqual(totalOutputTokens(summary), 18);
             assert.strictEqual(totalCredits(summary), 7.5);
             assert.closeTo(totalCost(summary), 23.3, 1e-6);

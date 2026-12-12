@@ -331,5 +331,43 @@ describe("Antigravity usage limits", () => {
           expect(yield* fs.exists(sentinel)).toBe(true);
         }).pipe(Effect.scoped),
     );
+
+    it.effect(
+      "unlinks usage-home/Library/Keychains symlink on clear even when copied-token removal fails",
+      () =>
+        Effect.gen(function* () {
+          if (yield* HostProcess.isWindows) return;
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-clear-isolation-" });
+          const profileDirectory = path.join(root, "profile");
+          const fakeKeychainsTarget = path.join(root, "real-keychains");
+          const usageHome = path.join(profileDirectory, "usage-home");
+          const usageKeychainsPath = path.join(usageHome, "Library", "Keychains");
+          const usageTokenPath = path.join(
+            usageHome,
+            ".gemini",
+            "antigravity-cli",
+            "antigravity-oauth-token",
+          );
+          yield* fs.makeDirectory(fakeKeychainsTarget, { recursive: true });
+          yield* fs.makeDirectory(usageTokenPath, { recursive: true });
+          yield* fs.writeFileString(path.join(usageTokenPath, "keep"), "nonempty");
+          yield* fs.makeDirectory(path.dirname(usageKeychainsPath), { recursive: true });
+          yield* fs.symlink(fakeKeychainsTarget, usageKeychainsPath);
+
+          const usage = yield* makeAntigravityUsageProbe({
+            profileDirectory,
+            authMethod: "oauth-personal",
+            environment: { PATH: "/usr/bin:/bin", HOME: USER_HOME },
+            executable: Effect.die("not spawned"),
+          });
+
+          yield* usage.clear;
+          expect(yield* fs.exists(usageKeychainsPath)).toBe(false);
+          expect(yield* fs.exists(fakeKeychainsTarget)).toBe(true);
+          expect(yield* fs.exists(path.join(usageTokenPath, "keep"))).toBe(true);
+        }).pipe(Effect.scoped),
+    );
   });
 });

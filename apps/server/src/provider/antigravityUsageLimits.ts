@@ -266,8 +266,12 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
           )
         : Effect.undefined,
     // Sign-out removes the copied credential and any legacy Keychains symlink with the instance's own.
-    clear: Effect.all([fs.remove(usageTokenPath, { force: true }), unlinkUsageKeychains], {
-      discard: true,
-    }).pipe(Effect.ignore),
+    clear: Effect.all(
+      [
+        fs.remove(usageTokenPath, { force: true }).pipe(Effect.ignore),
+        unlinkUsageKeychains.pipe(Effect.ignore),
+      ],
+      { discard: true },
+    ),
   };
 });
