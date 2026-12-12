@@ -3153,4 +3153,115 @@ describe("UsageService", () => {
         );
       }),
   );
+
+  it.effect(
+    "preserves reconciled Codex credits across daily rollup and hourly per-record paths",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse("2026-04-05T15:00:00Z"));
+        const { home, settings: baseSettings } = yield* setup;
+        const settings = {
+          ...baseSettings,
+          providerInstances: {
+            ...baseSettings.providerInstances,
+            codex: { driver: "codex" as const, enabled: true, config: { codexHome: NodePath.join(home, ".codex") } },
+          },
+        };
+        const codexSessions = NodePath.join(home, ".codex", "sessions", "2026", "04", "05");
+        yield* Effect.promise(() => NodeFSP.mkdir(codexSessions, { recursive: true }));
+        const rollout = NodePath.join(codexSessions, "rollout-credits.jsonl");
+        const lines = [
+          JSON.stringify({
+            type: "session_meta",
+            timestamp: "2026-04-05T10:00:00.000Z",
+            payload: { type: "session_meta", id: "codex-credit-sess", model_provider: "openai" },
+          }),
+          JSON.stringify({
+            type: "turn_context",
+            timestamp: "2026-04-05T10:00:01.000Z",
+            payload: { type: "turn_context", model: "gpt-5.4" },
+          }),
+          JSON.stringify({
+            type: "event_msg",
+            timestamp: "2026-04-05T10:00:02.000Z",
+            payload: {
+              type: "token_count",
+              rate_limits: { credits: { hasCredits: true, unlimited: false, balance: "100.0" } },
+              info: {
+                last_token_usage: {
+                  input_tokens: 1000,
+                  cached_input_tokens: 0,
+                  output_tokens: 200,
+                  reasoning_output_tokens: 0,
+                },
+                total_token_usage: {
+                  input_tokens: 1000,
+                  cached_input_tokens: 0,
+                  output_tokens: 200,
+                  reasoning_output_tokens: 0,
+                },
+              },
+            },
+          }),
+          JSON.stringify({
+            type: "event_msg",
+            timestamp: "2026-04-05T10:05:00.000Z",
+            payload: {
+              type: "token_count",
+              rate_limits: { credits: { hasCredits: true, unlimited: false, balance: "92.5" } },
+              info: {
+                last_token_usage: {
+                  input_tokens: 2000,
+                  cached_input_tokens: 0,
+                  output_tokens: 400,
+                  reasoning_output_tokens: 0,
+                },
+                total_token_usage: {
+                  input_tokens: 3000,
+                  cached_input_tokens: 0,
+                  output_tokens: 600,
+                  reasoning_output_tokens: 0,
+                },
+              },
+            },
+          }),
+        ];
+        yield* Effect.promise(() => NodeFSP.writeFile(rollout, lines.join("\n") + "\n"));
+
+        yield* Effect.gen(function* () {
+          const service = yield* UsageService.make;
+          const base = {
+            sinceDay: "2026-04-05" as UsageDay,
+            untilDay: "2026-04-05" as UsageDay,
+            timeZone: "UTC",
+          };
+          // First daily scan populates the scan cache; second daily scan exercises the rollup fast path.
+          const firstDaily = yield* service.readSummary({ ...base, resolution: "day" });
+          const secondDaily = yield* service.readSummary({
+            ...base,
+            resolution: "day",
+          });
+          // Hourly scan always uses the per-record aggregation path.
+          const hourly = yield* service.readSummary({
+            ...base,
+            resolution: "hour",
+            sinceTime: "2026-04-05T00:00:00.000Z",
+            untilTime: "2026-04-06T00:00:00.000Z",
+          });
+
+          const totalCredits = (summary: typeof firstDaily) =>
+            summary.buckets.reduce((sum, b) => sum + (b.credits ?? 0), 0);
+          const totalOutput = (summary: typeof firstDaily) =>
+            summary.buckets.reduce((sum, b) => sum + b.totals.outputTokens, 0);
+
+          assert.strictEqual(totalCredits(firstDaily), 7.5);
+          assert.strictEqual(totalCredits(secondDaily), 7.5);
+          assert.strictEqual(totalCredits(hourly), 7.5);
+          assert.strictEqual(totalOutput(secondDaily), totalOutput(hourly));
+        }).pipe(
+          Effect.scoped,
+          Effect.provide(layerService({ prefix: "usage-service-rollup-parity", home, settings })),
+        );
+      }),
+  );
 });

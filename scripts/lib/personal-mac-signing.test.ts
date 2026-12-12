@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Verify macOS signing identity across real binaries with native codesign.
+// oxlint-disable effecttsgo/node-builtin-import -- Verify macOS signing identity across real binaries with native codesign.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

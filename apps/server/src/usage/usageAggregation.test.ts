@@ -4,7 +4,7 @@ import {
   mergeUsageCopies,
   resolveModelAliases,
   UsageAggregator,
-  usageTimestampFilter,
+  type CreditedUsageRecord,
 } from "./usageAggregation.ts";
 import type { RateTable } from "./usagePricing.ts";
 import type { UsageRecord } from "@t3tools/provider-core/server/usage";

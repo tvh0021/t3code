@@ -32,7 +32,6 @@ import {
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
   type MessagesTimelineRow,
-  liveWorkEntryLabel,
   workEntryDisplayLabel,
   workEntryIsVisibleInGroup,
 } from "./MessagesTimeline.logic";

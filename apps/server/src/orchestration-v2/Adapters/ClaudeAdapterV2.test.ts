@@ -843,13 +843,10 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
         {
           hookSpecificOutput: {
             hookEventName: "SubagentStart",
-            additionalContext: expectedChildInstructions,
-          },
-        },
-        {
-          hookSpecificOutput: {
-            hookEventName: "SubagentStart",
-            additionalContext: T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+            additionalContext: [
+              expectedChildInstructions,
+              T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+            ].join("\n\n"),
           },
         },
       ]);
@@ -10127,14 +10124,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ]);
     }).pipe(
       Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          NodeServices.layer,
-          NodeCrypto.layer,
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-        ),
-      ),
+      Effect.provide(layerAdapterTest),
     ),
   );
 
@@ -10188,14 +10178,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ]);
     }).pipe(
       Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          NodeServices.layer,
-          NodeCrypto.layer,
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-        ),
-      ),
+      Effect.provide(layerAdapterTest),
     ),
   );
 
@@ -17015,14 +16998,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             ordinalOf((item) => item.nativeItemRef?.nativeId === "native-bash"),
           );
         }).pipe(
-          Effect.provide(
-            Layer.mergeAll(
-              IdAllocator.layer,
-              McpProviderSessions.layer,
-              NodeServices.layer,
-              NodeCrypto.layer,
-            ),
-          ),
+          Effect.provide(layerAdapterTest),
         ),
       ),
   );
@@ -17093,14 +17069,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.isAbove(text.ordinal, prompt.ordinal);
         assert.isBelow(text.ordinal, tool.ordinal);
       }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
-          ),
-        ),
+        Effect.provide(layerAdapterTest),
       ),
     ),
   );

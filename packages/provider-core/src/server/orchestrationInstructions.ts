@@ -88,7 +88,7 @@ export function t3OrchestrationSections(options?: T3OrchestrationOptions): Reado
   return options?.subagent === true
     ? [...T3_CODE_CHILD_ORCHESTRATION_SECTIONS, ...readUserChildOrchestrationSections()]
     : [
-        ...t3CodeOrchestrationSections(options?.nativeSubagents, { themeRouting: options?.themeRouting }),
+        ...t3CodeOrchestrationSections(options?.nativeSubagents, options?.themeRouting === undefined ? undefined : { themeRouting: options.themeRouting }),
         ...readUserOrchestrationSections(),
       ];
 }

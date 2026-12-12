@@ -645,14 +645,14 @@ export function mergeUsage(
     totalTokens: subscriptionTotalTokens,
   };
 
-  const totalCostUsd = subscriptionCostUsd + totalCreditCostUsd;
-
   const providers: ProviderTotals[] = [...providerAccumulator.entries()]
     .map(([provider, totals]) => ({
       provider,
       costUsd: totals.costUsd,
       ...(totals.credits > 0 ? { credits: Math.round(totals.credits * 100) / 100 } : {}),
       totalTokens: totals.totalTokens,
+      records: totals.records,
+      sessions: totals.sessions,
       costShare: costUsd > 0 ? totals.costUsd / costUsd : 0,
       tokenShare: totalTokens > 0 ? totals.totalTokens / totalTokens : 0,
     }))

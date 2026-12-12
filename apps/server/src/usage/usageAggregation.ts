@@ -93,11 +93,6 @@ export interface AggregateOptions {
   readonly resolution?: UsageResolution;
   readonly sinceTimeMs?: number;
   readonly untilTimeMs?: number;
-  /**
-   * UTC days whose cost comes from a provider's billing ledger. The ledger's
-   * own records carry that cost; other records for those days add tokens only.
-   */
-  readonly billedDays?: ReadonlyMap<UsageProviderKind, ReadonlySet<string>>;
 }
 
 export function usageTimestampFilter(
@@ -211,7 +206,7 @@ export type PreAggregateOptions = Pick<
  * the date window, so repeated scans across windows or unchanged historical files skip per-record pricing.
  */
 export function preAggregateFileRecords(
-  records: readonly UsageRecord[],
+  records: readonly CreditedUsageRecord[],
   options: PreAggregateOptions,
   toDay: (timestampMs: number) => string | null = makeDayFormatter(options.timeZone),
 ): PreAggregatedFileRollup {
@@ -305,7 +300,7 @@ export function makeUsageDayFormatter(timeZone: string): (timestampMs: number) =
 
 function accumulateRecord(
   bucket: MutableBucket,
-  record: UsageRecord,
+  record: CreditedUsageRecord,
   rates: RateTable,
   priceOverrides?: RateTable,
 ): void {
@@ -611,7 +606,7 @@ export class UsageAggregator {
     return true;
   }
 
-  #placeInWindow(record: UsageRecord, source: string): MutableBucket | null {
+  #placeInWindow(record: CreditedUsageRecord, source: string): MutableBucket | null {
     if (
       this.#hourlyWindow !== null &&
       (record.timestampMs < this.#hourlyWindow.sinceTimeMs ||
@@ -639,7 +634,7 @@ export class UsageAggregator {
     return this.#bucketFor(day, hourIndex, record.provider, model, source, isCredit);
   }
 
-  #accumulate(bucket: MutableBucket, record: UsageRecord): void {
+  #accumulate(bucket: MutableBucket, record: CreditedUsageRecord): void {
     accumulateRecord(bucket, record, this.#options.rates, this.#options.priceOverrides);
   }
 

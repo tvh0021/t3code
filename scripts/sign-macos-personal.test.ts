@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- unit test mocks filesystem and signing helpers for macOS personal signing script
 import { sign as signApplication, type SignOptions } from "@electron/osx-sign";
 import { expect, it, vi } from "vite-plus/test";
 import { withPersonalSigningIdentity } from "./lib/personal-mac-signing.ts";

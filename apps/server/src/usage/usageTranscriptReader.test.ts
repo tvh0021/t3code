@@ -265,6 +265,8 @@ describe("readTranscriptRecords resume", () => {
     );
   });
 
+  const rollout = codexMetaLine() + codexModelLine("gpt-5.2-codex") + codexUsageLine(9, 5);
+
   it("lists and parses a .jsonl.zst rollout like its plain form", async () => {
     await NodeFSP.mkdir(NodePath.join(dir, "2026", "07"), { recursive: true });
     const plainPath = NodePath.join(dir, "plain.jsonl");

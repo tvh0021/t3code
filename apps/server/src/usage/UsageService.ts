@@ -2,7 +2,6 @@
 import * as NodeCrypto from "node:crypto";
 import {
   defaultInstanceIdForDriver,
-  normalizeUsageModel,
   providerInstanceConfigEnabledFlag,
   type ProviderInstanceConfig,
   ProviderInstanceId,
@@ -52,6 +51,7 @@ import type {
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
 import {
   canonicalModelFilter,
+  type CreditedUsageRecord,
   makeUsageDayFormatter,
   preAggregateFileRecords,
   resolveModelAliases,
@@ -60,16 +60,12 @@ import {
   type PreAggregatedFileRollup,
 } from "./usageAggregation.ts";
 import {
-  codexUsageFormat,
   reconcileCodexCreditUsageByHome,
-  type CodexScanState,
 } from "../provider/Drivers/codexUsage.ts";
 import {
   createOverrideRateTable,
   isUnlistedModel,
-  OFFICIAL_MODEL_RATES,
   parseRateTable,
-  STATIC_FALLBACK_RATES,
   type RateTable,
 } from "./usagePricing.ts";
 import { piLaunchSessionDir } from "@t3tools/provider-pi/server/usage";
@@ -1990,7 +1986,7 @@ export const make = Effect.gen(function* () {
     for (const { reader } of transcriptReaders) {
       if (reader.resolveServiceTiers === undefined || fromMemory) continue;
       const pending = new Set<CreditedUsageRecord>();
-      for (const [index, files] of retainedByDir.entries()) {
+      for (const [index, files] of filesByDir.entries()) {
         if (scannedDirs[index]?.provider !== reader.provider) continue;
         for (const file of files) {
           if (file.cached !== undefined && !getFileMeta(file.cached).hasUnresolvedTier) continue;

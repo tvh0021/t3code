@@ -1,3 +1,5 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- privacy test mocks boot/connect modules to prove --connect is refused without side effects
+import { HttpClient } from "effect/http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -57,7 +59,14 @@ vi.mock("./connect.ts", async (importOriginal) => {
   };
 });
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
+it.layer(
+  Layer.mergeAll(
+    NodeServices.layer,
+    NodeCrypto.layer,
+    NetService.layer,
+    Layer.succeed(HttpClient.HttpClient, HttpClient.make(() => Effect.die("unexpected http request"))),
+  ),
+)(
   "t3 up with T3 Connect removed",
   (it) => {
     it.effect.each([

@@ -1,3 +1,4 @@
+import * as Layer from "effect/Layer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
@@ -40,7 +41,7 @@ lines.on("line", (line) => {
       });
       const response = yield* initialize(binaryPath, directory);
       expect(response.protocolVersion).toBe(1);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.provide(NodeCrypto.layer)),
+    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
   it.live.each(["missing", "exited"] as const)(
@@ -60,6 +61,6 @@ lines.on("line", (line) => {
             failure === "missing" ? "AcpSpawnError" : "AcpProcessExitedError",
           );
         }
-      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.provide(NodeCrypto.layer)),
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 });

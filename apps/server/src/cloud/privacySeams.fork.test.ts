@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- privacy seam test uses Layer.mock to verify CloudLink refusal without live cloud services
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -97,7 +98,7 @@ describe("CloudLink with T3 Connect removed", () => {
           }),
       }),
       ManagedPolicy.layerTest(),
-      Layer.mock(ConnectReachability.ConnectReachability)({ latest: Effect.succeedNone }),
+      Layer.mock(ConnectReachability.ConnectReachability)({ latest: () => Effect.succeedNone }),
       Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
       Layer.mock(CliTokenManager.CloudCliTokenManager)({}),
       Layer.mock(HttpServer.HttpServer)({

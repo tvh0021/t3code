@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Writes fixture files for the synchronous reader.
+// oxlint-disable effecttsgo/node-builtin-import -- Writes fixture files for the synchronous reader.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -70,16 +70,18 @@ describe("user orchestration instructions", () => {
       assert.deepEqual(t3OrchestrationSections(), t3CodeOrchestrationSections());
 
       NodeFS.writeFileSync(path, "Delegate research to Opus.");
-      assert.include(t3OrchestrationSystemPrompt(true, false), "## User orchestration rules");
-      assert.include(t3OrchestrationSystemPrompt(true, false), "Delegate research to Opus.");
+      assert.include(t3OrchestrationSystemPrompt(true, false, false), "## User orchestration rules");
+      assert.include(t3OrchestrationSystemPrompt(true, false, false), "Delegate research to Opus.");
 
       NodeFS.writeFileSync(path, "Delegate research to Sonnet.");
       const prompt = t3OrchestrationPrompt({
         prompt: "Go.",
         hasT3Mcp: true,
         hasDeviceTools: false,
+        hasBrowserTools: false,
         orchestrationDelivered: false,
         deviceInstructionsDelivered: false,
+        browserInstructionsDelivered: false,
       });
       assert.include(prompt, "Delegate research to Sonnet.");
       assert.notInclude(prompt, "Delegate research to Opus.");
@@ -123,7 +125,7 @@ describe("user orchestration instructions", () => {
         readUserChildOrchestrationSections(childPath).join("\n"),
         "Return unreviewed sbatch scripts.",
       );
-      const childPrompt = t3OrchestrationSystemPrompt(true, false, { subagent: true });
+      const childPrompt = t3OrchestrationSystemPrompt(true, false, false, { subagent: true });
       assert.include(childPrompt, "## T3 Code child orchestration");
       assert.include(childPrompt, "Return unreviewed sbatch scripts.");
       assert.notInclude(childPrompt, "Parent-only routing matrix.");

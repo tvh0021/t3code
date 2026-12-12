@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Load the existing native binding synchronously before Electron initializes its macOS encryption key.
 import * as NodeModule from "node:module";
 
 const require = NodeModule.createRequire(import.meta.url);

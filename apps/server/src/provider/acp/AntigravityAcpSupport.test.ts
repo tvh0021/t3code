@@ -30,11 +30,6 @@ const modelConfig = {
   ],
 } satisfies EffectAcpSchema.SessionConfigOption;
 
-const claudeModelOptions = [
-  { value: "claude-opus-5-5-medium", name: "Claude Opus 5.5 (Medium)" },
-  { value: "claude-sonnet-5-5-medium", name: "Claude Sonnet 5.5 (Medium)" },
-] as const;
-
 function makeModelRuntime(
   configOptions: ReadonlyArray<EffectAcpSchema.SessionConfigOption> = [modelConfig],
   failure?: EffectAcpErrors.AcpError,
@@ -49,13 +44,12 @@ function makeModelRuntime(
     configId: string,
     value: string | boolean,
     options?: { readonly allowUnlistedValue?: boolean },
-  ) =>
-    Effect.sync(() => {
-      selections.push(
-        `${configId}=${String(value)}${options?.allowUnlistedValue === true ? " (unlisted)" : ""}`,
-      );
-      return { configOptions };
-    });
+  ) {
+    selections.push(
+      `${configId}=${String(value)}${options?.allowUnlistedValue === true ? " (unlisted)" : ""}`,
+    );
+    return { configOptions };
+  });
   return {
     runtime: { getConfigOptions: Effect.succeed(configOptions), setModel, setConfigOption },
     selections,
@@ -87,34 +81,6 @@ describe("Antigravity system prompt append", () => {
         ? { antigravity: { systemPrompt: { append: "<pull_request_linking/>" } } }
         : undefined,
     );
-  });
-
-  it("deduplicates conversational extraDisabledTools", () => {
-    const qualified = {
-      protocolVersion: 1,
-      agentInfo: { name: "antigravity", version: "1.5.12" },
-      agentCapabilities: { _meta: { antigravity: { systemPrompt: { append: true } } } },
-    };
-    expect(
-      antigravitySessionMeta(qualified, "<pull_request_linking/>", ["generate_image"]),
-    ).toEqual({
-      antigravity: {
-        disabledTools: ["generate_image"],
-        systemPrompt: { append: "<pull_request_linking/>" },
-      },
-    });
-    expect(
-      antigravitySessionMeta(qualified, "<pull_request_linking/>", [
-        "generate_image",
-        "ask_question",
-        "generate_image",
-      ]),
-    ).toEqual({
-      antigravity: {
-        disabledTools: ["generate_image", "ask_question"],
-        systemPrompt: { append: "<pull_request_linking/>" },
-      },
-    });
   });
 });
 

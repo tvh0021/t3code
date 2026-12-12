@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
 import * as NodeReadline from "node:readline";
 
 // Zed's v1 bridge can create sessions but advertises no load or resume support.

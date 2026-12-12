@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- unit test mocks native/browser bridges to verify HTML system-browser routing
 import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";

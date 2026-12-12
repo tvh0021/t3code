@@ -826,6 +826,9 @@ function antigravityToolLabel(data: Record<string, unknown>): string | undefined
     return copyBoundedText(
       label.length > TOOL_LABEL_LIMIT ? `${label.slice(0, TOOL_LABEL_LIMIT - 3)}...` : label,
     );
+  }
+  return undefined;
+}
 
 const ANTIGRAVITY_COMMAND_INPUT_KEYS = [
   "CommandLine",

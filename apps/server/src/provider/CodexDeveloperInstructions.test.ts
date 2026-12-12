@@ -1,16 +1,14 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Writes fixture files for the synchronous user-rules reader.
+// oxlint-disable effecttsgo/node-builtin-import -- Writes fixture files for the synchronous user-rules reader.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import {
-  T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
   t3CodeOrchestrationSections,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { USER_ORCHESTRATION_INSTRUCTIONS_ENV } from "@t3tools/provider-core/server/userOrchestrationInstructions";
 import { afterAll, beforeAll, describe, it } from "vite-plus/test";
-import { describe, it } from "vite-plus/test";
 
 import {
   buildCodexAdditionalContext,

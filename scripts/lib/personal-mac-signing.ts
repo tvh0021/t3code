@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Build-time macOS signing uses native tools and an isolated temporary keychain.
+// oxlint-disable effecttsgo/node-builtin-import -- Build-time macOS signing uses native tools and an isolated temporary keychain.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";

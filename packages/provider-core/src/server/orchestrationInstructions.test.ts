@@ -153,6 +153,7 @@ describe("T3 device instructions", () => {
       interactionMode: "default",
       hasT3Mcp: true,
       hasDeviceTools: false,
+      hasBrowserTools: false,
       subagent: true,
       omitMcpFallback: true,
     } as const;

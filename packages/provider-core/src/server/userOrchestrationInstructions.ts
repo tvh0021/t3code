@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Prompt builders are plain synchronous functions; this reads one small user file per call.
+// oxlint-disable effecttsgo/node-builtin-import -- Prompt builders are plain synchronous functions; this reads one small user file per call.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

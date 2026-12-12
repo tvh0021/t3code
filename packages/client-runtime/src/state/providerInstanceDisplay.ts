@@ -24,7 +24,7 @@ export function resolveProviderInstanceDisplayName(
     const humanized = humanizeSlug(snapshot.instanceId);
     if (humanized.length > 0) return humanized;
   }
-  return (isLegacyDriverName ? kindLabel : trimmedSnapshotName) || kindLabel;
+  return trimmedSnapshotName || kindLabel;
 }
 
 /** Whole user-perceived characters: a flag, a joined or skin-toned emoji, or a letter with its marks. */

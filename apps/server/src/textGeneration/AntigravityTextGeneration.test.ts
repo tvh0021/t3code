@@ -36,8 +36,6 @@ const modelSelection = {
   instanceId: ProviderInstanceId.make("antigravity-test"),
   model: "gemini-test",
 };
-const claudeOpusModel = "claude-opus-5-5-medium";
-const claudeSonnetModel = "claude-sonnet-5-5-medium";
 const encodeMetadata = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Struct({ cwd: Schema.String })),
 );
@@ -58,7 +56,6 @@ interface PromptContext {
 const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* (
   options: {
     readonly outputs?: ReadonlyArray<string>;
-    readonly requestedModel?: string;
     readonly prompt?: (context: PromptContext) => Effect.Effect<AcpSchema.PromptResponse, AcpError>;
     readonly startError?: AcpError;
     readonly rejectAdmission?: boolean;
@@ -95,13 +92,6 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
     stop: undefined as Effect.Effect<void> | undefined,
   };
   const outputs = [...(options.outputs ?? ['{"title":"Repair login"}'])];
-  const requestedModel = options.requestedModel ?? modelSelection.model;
-  const advertisedModels = [
-    { value: modelSelection.model, name: "Gemini test" },
-    ...(requestedModel === modelSelection.model
-      ? []
-      : [{ value: requestedModel, name: requestedModel }]),
-  ];
   const incoming: Omit<PromptContext, "cwd" | "emit"> = {
     permission: () => Effect.die("No permission handler."),
     question: () => Effect.die("No question handler."),
@@ -187,7 +177,10 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
               category: "model",
               type: "select",
               currentValue: currentModel,
-              options: advertisedModels,
+              options: [
+                { value: modelSelection.model, name: "Gemini test" },
+                { value: "gemini-native-default", name: "Gemini native default" },
+              ],
             },
           ];
           if (currentModel === modelSelection.model) {
@@ -301,11 +294,7 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
     makeRuntime,
     withProcess,
   });
-  const titleInput = {
-    cwd: projectDirectory,
-    message: "Repair Google login",
-    modelSelection: { ...modelSelection, model: requestedModel },
-  };
+  const titleInput = { cwd: projectDirectory, message: "Repair Google login", modelSelection };
   const assertCleaned = Effect.gen(function* () {
     expect(state.closed).toEqual(state.workspaces);
     for (const workspace of state.workspaces) {
@@ -342,7 +331,6 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
     (startupSkills) =>
       Effect.gen(function* () {
         const fixture = yield* makeFixture({
-          requestedModel: model,
           startupSkills,
           outputs: [
             '{"subject":"  Repair Google login.\\nExtra line","body":"  Keep the remote callback.  ","branch":"Repair Login"}',
@@ -351,10 +339,7 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
             '{"title":"  \\"Repair Google login\\"  "}',
           ],
         });
-        const common = {
-          cwd: fixture.projectDirectory,
-          modelSelection: fixture.titleInput.modelSelection,
-        };
+        const common = { cwd: fixture.projectDirectory, modelSelection };
         expect(
           yield* fixture.textGeneration.generateCommitMessage({
             ...common,
@@ -391,7 +376,7 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
         expect(fixture.state.workspaces).not.toContain(fixture.projectDirectory);
         expect(fixture.state.nativeFilesAtClose).toEqual([true, true, true, true]);
         expect(fixture.state.selectedModes).toEqual(["default", "default", "default", "default"]);
-        expect(fixture.state.selectedModels).toEqual(Array(4).fill(model));
+        expect(fixture.state.selectedModels).toEqual(Array(4).fill(modelSelection.model));
         expect(fixture.state.prompts[0]?.prompt).toEqual([
           { type: "text", text: expect.stringContaining("+handleRemoteCallback()") },
         ]);

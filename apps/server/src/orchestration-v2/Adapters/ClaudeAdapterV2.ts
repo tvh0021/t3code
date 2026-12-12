@@ -2817,12 +2817,12 @@ const CLAUDE_BROWSER_INSTRUCTIONS = `${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}
 
 // Native subagents start from their task, not this session's system prompt.
 const subagentInstructions =
-  (additionalContext: string): HookCallback =>
+  (additionalContext: () => string): HookCallback =>
   () =>
     Promise.resolve({
       hookSpecificOutput: {
         hookEventName: "SubagentStart",
-        additionalContext,
+        additionalContext: additionalContext(),
       },
     });
 
@@ -3044,7 +3044,7 @@ export function makeClaudeQueryOptions(input: {
                   SubagentStart: [
                     {
                       hooks: [
-                        subagentInstructions(
+                        subagentInstructions(() =>
                           [
                             ...(input.mcpServers !== undefined
                               ? [t3OrchestrationInstructions({ subagent: true }).trim()]
@@ -3053,9 +3053,7 @@ export function makeClaudeQueryOptions(input: {
                             ...(deviceInstructions
                               ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH]
                               : []),
-                          ].join("
-
-"),
+                          ].join("\n\n"),
                         ),
                       ],
                     },

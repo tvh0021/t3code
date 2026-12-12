@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- privacy test mocks Constants.expoConfig to verify cloud config stays disabled
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { resolveCloudPublicConfig } from "./publicConfig";

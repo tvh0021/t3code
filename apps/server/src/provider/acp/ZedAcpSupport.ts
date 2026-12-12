@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - session updates are deduplicated synchronously.
+// oxlint-disable effecttsgo/node-builtin-import -- session updates are deduplicated synchronously.
 import * as NodeCrypto from "node:crypto";
 
 import type { ModelSelection, ZedSettings } from "@t3tools/contracts";

@@ -1,3 +1,4 @@
+import { HttpClient } from "effect/http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
@@ -69,6 +70,7 @@ it.effect("publishes nothing with stale relay secrets and a policy that allows C
       Effect.scoped,
       Effect.provide(
         Layer.mergeAll(
+        Layer.succeed(HttpClient.HttpClient, HttpClient.make(() => Effect.die("unexpected http request"))),
           EnvironmentKeys.layer,
           ManagedPolicy.layerTest({
             schemaVersion: 1,

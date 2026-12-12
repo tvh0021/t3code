@@ -1739,6 +1739,39 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             "24",
             "rollout-managed.jsonl",
           ),
+          contents: [
+            encodeTranscriptRecord({
+              type: "session_meta",
+              payload: { id: "managed-session", cwd: workspace },
+            }),
+            encodeTranscriptRecord({
+              type: "event_msg",
+              payload: { type: "user_message", message: "Do not import this session" },
+            }),
+          ].join("\n"),
+          mtimeMs: nowMs,
+        });
+
+        const threads = yield* runRecentThreads({
+          claudeHomePath,
+          codexHomePath,
+          configBaseDir,
+          workspaceRoot: workspace,
+        });
+
+        expect(threads).toEqual([]);
+        const linkParent = yield* makeTempDir("t3code-scanner-links-");
+        const linkedWorkspace = path.join(linkParent, "innocent-project");
+        yield* fileSystem.symlink(workspace, linkedWorkspace);
+        const linkedThreads = yield* runRecentThreads({
+          claudeHomePath,
+          codexHomePath,
+          configBaseDir,
+          workspaceRoot: linkedWorkspace,
+        });
+        expect(linkedThreads).toEqual([]);
+      }),
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- unit test mocks child_process to verify macOS security CLI arguments
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 const { loadMock, openMock, nativeState } = vi.hoisted(() => ({
