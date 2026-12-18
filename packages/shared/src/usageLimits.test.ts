@@ -275,6 +275,46 @@ describe("pools", () => {
     expect(accounts[0]?.limits.windows[0]?.usedPercent).toBe(55);
   });
 
+  it("merges identity-less accounts whose used windows reset together", () => {
+    const agy = (windows: NonNullable<ServerProvider["usageLimits"]>["windows"]) =>
+      provider({
+        driver: ProviderDriverKind.make("antigravity"),
+        instanceId: ProviderInstanceId.make("antigravity"),
+        usageLimits: { checkedAt, windows },
+      });
+    const used = [
+      { ...window, usedPercent: 2 },
+      { ...weekly, usedPercent: 18 },
+    ];
+    const machines = (...providers: ServerProvider[]) =>
+      new Map(
+        providers.map((entry, index) => [
+          EnvironmentId.make(`env-${index}`),
+          {
+            entry: { target: { label: `Machine ${index}` } },
+            serverConfig: { providers: [entry] },
+          },
+        ]),
+      );
+    const sameAccount = agy([
+      { ...window, usedPercent: 3, resetsAt: "2026-09-03T14:00:20.000Z" },
+      { ...weekly, usedPercent: 18 },
+    ]);
+    const otherAccount = agy([
+      { ...window, usedPercent: 2, resetsAt: "2026-09-03T15:10:00.000Z" },
+      { ...weekly, usedPercent: 3, resetsAt: "2026-09-08T09:00:00.000Z" },
+    ]);
+    const merged = collectLimitAccounts(machines(agy(used), sameAccount, otherAccount));
+    expect(merged).toHaveLength(2);
+    expect(merged[0]?.environments.map(({ label }) => label)).toEqual(["Machine 0", "Machine 1"]);
+
+    const untouched = [
+      { ...window, usedPercent: 0 },
+      { ...weekly, usedPercent: 0 },
+    ];
+    expect(collectLimitAccounts(machines(agy(untouched), agy(untouched)))).toHaveLength(2);
+  });
+
   it("merges OpenCode Go limits from machines with the same API key", () => {
     const go = provider({
       driver: ProviderDriverKind.make("opencode"),

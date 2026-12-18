@@ -243,6 +243,13 @@ billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
+- After 0.19.0: macOS Antigravity reports no account email (the Keychain sign-in
+  leaves no token file), so each Mac on one Google account got its own Limits
+  column. `collectLimitAccounts` (`packages/shared/src/usageLimits.ts`) merges
+  native rows without an identity when every used window resets within a
+  minute of the other's. Unused windows roll with each read and are ignored, so
+  untouched accounts stay apart. This runs in the client, so it also merges
+  machines on upstream builds.
 - 0.18.2 (AG-QUOTA-003): on macOS, `agy 1.5.x` authenticates through the login
   Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
   absent while `usage-home` hid `$HOME/Library/Keychains`. Fork 0.18.2 probed

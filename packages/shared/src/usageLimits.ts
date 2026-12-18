@@ -308,6 +308,41 @@ function hubIdentity(environmentId: EnvironmentId, source: UsageLimitSourceSnaps
   return endpoint && !local ? endpoint : `${environmentId}:${source.id}`;
 }
 
+// Personal fork: macOS Antigravity keeps its sign-in in the Keychain, so it reports no email and
+// each machine became its own account. A used window's reset time is fixed to the second, so rows
+// without an identity whose used windows all reset together are one account. Unused windows roll
+// with every read and do not count, so two untouched accounts stay apart.
+const SAME_RESET_TOLERANCE_MS = 60_000;
+
+function usedWindowResets(limits: ServerProviderUsageLimits): Map<string, number> {
+  const resets = new Map<string, number>();
+  for (const window of limits.windows) {
+    const at = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
+    if (window.usedPercent > 0 && Number.isFinite(at)) resets.set(window.id, at);
+  }
+  return resets;
+}
+
+function anonymousAccountMatcher() {
+  const seen: Array<{ key: string; driver: string; resets: Map<string, number> }> = [];
+  return (key: string, provider: ServerProvider): string => {
+    const resets = usedWindowResets(provider.usageLimits!);
+    if (resets.size === 0) return key;
+    const match = seen.find(
+      (candidate) =>
+        candidate.driver === provider.driver &&
+        candidate.resets.size === resets.size &&
+        [...resets].every(([id, at]) => {
+          const other = candidate.resets.get(id);
+          return other !== undefined && Math.abs(other - at) <= SAME_RESET_TOLERANCE_MS;
+        }),
+    );
+    if (match) return match.key;
+    seen.push({ key, driver: provider.driver, resets });
+    return key;
+  };
+}
+
 export interface LimitAccount {
   readonly key: string;
   readonly driver: ServerProvider["driver"];
@@ -430,22 +465,27 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
     });
   };
   const resolveKey = limitAccountKeyResolver(presentations);
+  const matchAnonymous = anonymousAccountMatcher();
   for (const [environmentId, presentation] of presentations) {
     const label = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       if (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null) continue;
-      merge(nativeRowKey(resolveKey, environmentId, provider), {
-        key: `${environmentId}:${provider.instanceId}`,
-        driver: provider.driver,
-        displayName: provider.displayName?.trim() || null,
-        email: provider.auth.email,
-        plan: provider.auth.label,
-        accentColor: provider.accentColor,
-        environments: [{ environmentId, label }],
-        sourceLabel: null,
-        redeem: { environmentId, input: { instanceId: provider.instanceId } },
-        limits: provider.usageLimits,
-      });
+      const rowKey = nativeRowKey(resolveKey, environmentId, provider);
+      merge(
+        resolveKey(nativeReport(provider)) === null ? matchAnonymous(rowKey, provider) : rowKey,
+        {
+          key: `${environmentId}:${provider.instanceId}`,
+          driver: provider.driver,
+          displayName: provider.displayName?.trim() || null,
+          email: provider.auth.email,
+          plan: provider.auth.label,
+          accentColor: provider.accentColor,
+          environments: [{ environmentId, label }],
+          sourceLabel: null,
+          redeem: { environmentId, input: { instanceId: provider.instanceId } },
+          limits: provider.usageLimits,
+        },
+      );
     }
   }
   const labelEnvironment = presentations.size > 1;
