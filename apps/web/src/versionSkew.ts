@@ -82,11 +82,13 @@ export function resolveVersionMismatch(
   };
 }
 
+// Personal fork: fork versions (0.19.x) are not comparable to upstream releases, so every upstream
+// server looks "behind" and gets an update notice it cannot act on. Fork machines update by hand.
 export function resolveServerConfigVersionMismatch(
-  serverConfig: Pick<ServerConfig, "environment"> | null | undefined,
-  resolve: MessageResolver = m,
+  _serverConfig: Pick<ServerConfig, "environment"> | null | undefined,
+  _resolve: MessageResolver = m,
 ): VersionMismatch | null {
-  return resolveVersionMismatch(serverConfig?.environment.serverVersion, APP_VERSION, resolve);
+  return null;
 }
 
 export function resolveServerSelfUpdateCapability(

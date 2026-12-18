@@ -52,6 +52,13 @@ export function isHostedByThisApp(
   );
 }
 
+// Personal fork: fork and upstream version numbers are unrelated, so a remote upstream machine always
+// looks outdated and its desktop app refuses the update. Never offer it; providers still update.
+const withoutRemoteAppUpdates = (_collected: ReturnType<typeof collectServerUpdateTargets>) => ({
+  targets: [],
+  skipped: [],
+});
+
 export type ReportLocalUpdateError = (title: string, description: string) => void;
 
 const noRegistryLookupAtom = Atom.make(AsyncResult.initial<null>());
@@ -99,7 +106,7 @@ export function useUpdateEverything(
   );
   const { targets: servers, skipped } = channelSwitch
     ? collectChannelSwitchTargets(machines, channelSwitch, resolve)
-    : collectServerUpdateTargets(machines, targetVersion, resolve);
+    : withoutRemoteAppUpdates(collectServerUpdateTargets(machines, targetVersion, resolve));
   // Track-only hosts save a setting and restart nothing, so they are neither listed nor counted.
   const moving = servers.filter((server) => server.trackOnly !== true);
   const restarts = collectRestartingMachines(machines, moving, localUpdateVersion !== null);
