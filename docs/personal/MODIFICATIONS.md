@@ -121,7 +121,7 @@ and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
 
-- After 0.19.0: adopted upstream `usageScanCache.ts` v21 with a fork-v19
+- 0.19.1: adopted upstream `usageScanCache.ts` v21 with a fork-v19
   migration reader (`Claude < 20` so fork-v19 Claude entries re-parse once for
   thinking tokens, `Grok < 21 || !grokTurnFallback`, `Codex < 18` with recorded
   parse errors, and any accepted Codex cache version with undated credit
@@ -254,7 +254,7 @@ billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
-- After 0.19.0: upstream removed the Antigravity Keychain fallback
+- 0.19.1: upstream removed the Antigravity Keychain fallback
   (`e701838484`), so Keychain-only Macs need to sign in again. Keep the
   anonymous Antigravity Mac merge in `collectLimitAccounts`
   (`packages/shared/src/usageLimits.ts` — merging native rows without an
@@ -435,6 +435,11 @@ shows Zed's reason, and running out of credits shows as a usage limit.
 
 **Decisions.**
 
+- 0.19.1: upstream's gt-i18n dropped `mFallback`, and `mSource` needs GT
+  initialized. The Zed badge therefore threw whenever code imported
+  `@t3tools/client-runtime/platform` before GT started, which broke the
+  desktop unit tests. The badge in `providerClients.ts` is now a plain
+  `"Early Access"` like Kiro's, so non-English locales show it in English.
 - 0.16.2: replaced the fork's `isZed` special-case in
   `ProviderRegistry.ts` with upstream's generic `isIncompleteInstalledProbe`
   check, which preserves the cached catalog on incomplete installed probes.
@@ -503,7 +508,7 @@ things:
 
 **Decisions.**
 
-- After 0.19.0: gated the `SubagentStart` child orchestration block
+- 0.19.1: gated the `SubagentStart` child orchestration block
   (`t3OrchestrationInstructions({ subagent: true })`) behind a fork-only
   `subagentOrchestrationInstructions` option on `makeClaudeQueryOptions`
   (`apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts`) — default off

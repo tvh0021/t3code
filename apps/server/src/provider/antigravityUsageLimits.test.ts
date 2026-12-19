@@ -389,6 +389,5 @@ describe("Antigravity usage limits", () => {
         expect(yield* usage.accountEmail).toBe(expected);
       }).pipe(Effect.scoped),
     );
-
   });
 });

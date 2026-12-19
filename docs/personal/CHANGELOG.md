@@ -6,6 +6,12 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.19.1 (2026-12-19)
+
+- Upstream sync: merged upstream 7d83e0cad9 (v0.1.17-nightly.20261219.6451)
+- Issue: linked upstream machines showed version-mismatch notices and offered desktop updates that the remote updater refused → Fix: suppress version-mismatch notices and keep only provider updates for other machines in Update Everything
+- Issue: Macs signed into the same Antigravity Google account split into separate Limits columns when no email was reported → Fix: merge identity-less native Antigravity rows whose used windows reset within a minute of each other
+
 ### 0.19.0 (2026-12-12)
 
 - Upstream sync: merged upstream 59f7df5494 (v0.1.16-nightly.20261212.6093)

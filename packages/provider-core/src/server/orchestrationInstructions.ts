@@ -95,7 +95,7 @@ export function isDelegatedSubagentTurn(turnInput: {
   );
 }
 
-export const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOptions = {}) => `
+const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOptions = {}) => `
 
 ${t3CodeOrchestrationSections(true, options).join("\n\n")}
 `;

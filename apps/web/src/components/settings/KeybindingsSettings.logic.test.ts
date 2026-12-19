@@ -341,13 +341,19 @@ describe("KeybindingsSettings.logic", () => {
       "usage.period.quarter",
       "usage.period.all",
     ];
+    // 30 days, 90 days and All time have separate macOS and other-platform bindings.
+    const expectedRows = expected.flatMap((command) =>
+      ["usage.period.month", "usage.period.quarter", "usage.period.all"].includes(command)
+        ? [command, command]
+        : [command],
+    );
     for (const bindings of [
       DEFAULT_RESOLVED_KEYBINDINGS,
       DEFAULT_RESOLVED_KEYBINDINGS.toReversed(),
     ]) {
       expect(
         filterKeybindingRows(buildKeybindingRows(bindings), "usage").map((row) => row.command),
-      ).toEqual(expected);
+      ).toEqual(expectedRows);
       expect(
         buildKeybindingCommandOptions(bindings).filter((command) => command.startsWith("usage.")),
       ).toEqual(expected);

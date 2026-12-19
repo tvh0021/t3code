@@ -15,7 +15,6 @@ import { kiroClient } from "@t3tools/provider-kiro/client";
 import { museClient } from "@t3tools/provider-muse/client";
 import { openCodeClient } from "@t3tools/provider-opencode/client";
 import { piClient } from "@t3tools/provider-pi/client";
-import { mSource, msg } from "gt-i18n";
 
 // OpenRouter's Ink and Cloud glyphs from https://openrouter.ai/brand.
 export const openRouterIcon: ProviderIcon = {
@@ -79,7 +78,8 @@ export const providerClients = makeProviderClientRegistry([
     driverKind: ProviderDriverKind.make("zed"),
     // oxlint-disable-next-line t3code/no-untranslated-copy -- provider brand name
     label: "Zed",
-    badgeLabel: mSource(msg("Early Access")),
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- matches Kiro; mSource at import throws before GT initializes
+    badgeLabel: "Early Access",
     settingsSchema: ZedSettings,
   },
   kiroClient,
