@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- privacy seam test uses Layer.mock to verify AgentAwarenessRelay never touches thread or project services
 import { HttpClient } from "effect/http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
@@ -22,18 +23,6 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as AgentAwarenessRelay from "./AgentAwarenessRelay.ts";
 
-// Any use of a service the relay would need to publish counts as a leak.
-const recording = <Service>(touched: Array<string>) =>
-  new Proxy(
-    {},
-    {
-      get: (_target, property) => {
-        touched.push(String(property));
-        return () => Effect.die(`unexpected ${String(property)}`);
-      },
-    },
-  ) as unknown as Service;
-
 it.effect("publishes nothing with stale relay secrets and a policy that allows Connect", () =>
   Effect.gen(function* () {
     const encode = (value: string) => new TextEncoder().encode(value);
@@ -50,7 +39,6 @@ it.effect("publishes nothing with stale relay secrets and a policy that allows C
       remove: (name) => Effect.sync(() => void values.delete(name)),
       getOrCreateRandom: () => Effect.die("unused"),
     });
-    const touched: Array<string> = [];
     let fetches = 0;
     const fetch: typeof globalThis.fetch = Object.assign(
       () => {
@@ -84,17 +72,10 @@ it.effect("publishes nothing with stale relay secrets and a policy that allows C
           Layer.provideMerge(
             Layer.mergeAll(
               Layer.succeed(ServerSecretStore.ServerSecretStore, secrets),
-              Layer.succeed(
-                ThreadManagementService.ThreadManagementService,
-                recording<ThreadManagementService.ThreadManagementService["Service"]>(touched),
-              ),
-              Layer.succeed(
-                ProjectService.ProjectService,
-                recording<ProjectService.ProjectService["Service"]>(touched),
-              ),
-              Layer.succeed(ServerEnvironment.ServerEnvironment, {
+              Layer.mock(ThreadManagementService.ThreadManagementService)({}),
+              Layer.mock(ProjectService.ProjectService)({}),
+              Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
                 getEnvironmentId: Effect.succeed(EnvironmentId.make("relay-environment")),
-                getDescriptor: Effect.die("unused"),
               }),
               Layer.succeed(FetchHttpClient.Fetch, fetch),
               NodeCrypto.layer,
@@ -105,6 +86,5 @@ it.effect("publishes nothing with stale relay secrets and a policy that allows C
     );
 
     assert.strictEqual(fetches, 0);
-    assert.deepStrictEqual(touched, []);
   }),
 );

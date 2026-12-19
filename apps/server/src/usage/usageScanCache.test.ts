@@ -249,15 +249,11 @@ describe("scan cache round trip", () => {
       };
 
       const restored = decodeScanCache(JSON.parse(JSON.stringify(legacy)), TEST_FORMAT_MAP);
-      expect(restored.get("/gone.jsonl")).toEqual(
-        version >= 13
-          ? original.get("/gone.jsonl")
-          : {
-              ...original.get("/gone.jsonl"),
-              size: -1,
-              position: { resumeOffset: 0, guardLength: 0, guardHash: 0, state: null },
-            },
-      );
+      expect(restored.get("/gone.jsonl")).toEqual({
+        ...original.get("/gone.jsonl"),
+        size: -1,
+        position: { resumeOffset: 0, guardLength: 0, guardHash: 0, state: null },
+      });
       expect(restored.get("/gone-codex.jsonl")).toEqual({
         ...original.get("/gone-codex.jsonl"),
         size: -1,
@@ -333,6 +329,32 @@ describe("scan cache round trip", () => {
         record({ provider: "grok", model: "grok-4.5", dedupeKey: "s:p:1786000000000:grok-4.5" }),
       ],
     });
+  });
+
+  it.each([20, 21])("re-parses v%i Grok transcripts and keeps their saved usage", (version) => {
+    const original = cacheWith([
+      ["/grok/updates.jsonl", 100, [record({ provider: "grok", model: "grok-4.5" })]],
+    ]);
+    original.set("/grok/updates.jsonl", {
+      ...original.get("/grok/updates.jsonl")!,
+      provider: "grok",
+    });
+    const encoded = parse(makeScanCacheWriter()(original, {}));
+    expect(
+      decodeScanCache({ ...encoded, version, grokTurnFallback: undefined }, TEST_FORMAT_MAP),
+    ).toEqual(
+      new Map([
+        [
+          "/grok/updates.jsonl",
+          {
+            ...original.get("/grok/updates.jsonl"),
+            size: -1,
+            position: { resumeOffset: 0, guardLength: 0, guardHash: 0, state: null },
+          },
+        ],
+      ]),
+    );
+    expect(decodeScanCache(encoded, TEST_FORMAT_MAP)).toEqual(original);
   });
 
   it("rewrites only changed entries and still restores the whole cache", () => {
@@ -513,22 +535,52 @@ describe("scan cache round trip", () => {
       cacheCreation1hTokens: 4,
       creditBalanceTimestampMs: 1_786_000_003_000,
     });
-    const reencodedV19 = parse(makeScanCacheWriter()(migratedV18, {}));
-    expect(reencodedV19.version).toBe(19);
-    expect(decodeScanCache(reencodedV19, TEST_FORMAT_MAP).get("/entry.jsonl")?.records[0]).toEqual(
+    const reencodedV21 = parse(makeScanCacheWriter()(migratedV18, {}));
+    expect(reencodedV21.version).toBe(21);
+    expect(decodeScanCache(reencodedV21, TEST_FORMAT_MAP).get("/entry.jsonl")?.records[0]).toEqual(
       migratedV18.get("/entry.jsonl")?.records[0],
     );
 
-    const v19WithModelCalls = decodeScanCache(
+    // Fork v19 migration into v21: Codex preserves credit/timestamp/modelCalls slots and stays resumable,
+    // while Claude re-parses once for thinking tokens (version < 20) and Grok re-parses (version < 21).
+    const v19Codex = decodeScanCache(
       makeDoc(19, "codex", [...baseRow, "turn-1", 5, 95, 4, 1_786_000_003_000, 3]),
       TEST_FORMAT_MAP,
     );
-    expect(v19WithModelCalls.get("/entry.jsonl")?.records[0]).toMatchObject({
+    expect(v19Codex.get("/entry.jsonl")).toMatchObject({
+      size: 20,
+      position: { resumeOffset: 10, guardLength: 10, guardHash: 42, state: savedState },
+    });
+    expect(v19Codex.get("/entry.jsonl")?.records[0]).toMatchObject({
       unresolvedServiceTierTurnId: "turn-1",
       credits: 5,
       creditBalance: 95,
       cacheCreation1hTokens: 4,
       creditBalanceTimestampMs: 1_786_000_003_000,
+      modelCalls: 3,
+    });
+
+    const v19Claude = decodeScanCache(
+      makeDoc(19, "claude", [...baseRow, null, null, null, 7]),
+      TEST_FORMAT_MAP,
+    );
+    expect(v19Claude.get("/entry.jsonl")).toMatchObject({
+      size: -1,
+      position: resetPosition,
+    });
+    expect(v19Claude.get("/entry.jsonl")?.records[0]).toMatchObject({
+      cacheCreation1hTokens: 7,
+    });
+
+    const v19Grok = decodeScanCache(
+      makeDoc(19, "grok", [...baseRow, null, null, null, 0, null, 3]),
+      TEST_FORMAT_MAP,
+    );
+    expect(v19Grok.get("/entry.jsonl")).toMatchObject({
+      size: -1,
+      position: resetPosition,
+    });
+    expect(v19Grok.get("/entry.jsonl")?.records[0]).toMatchObject({
       modelCalls: 3,
     });
 

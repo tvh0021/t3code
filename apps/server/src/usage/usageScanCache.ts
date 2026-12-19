@@ -6,7 +6,7 @@ import { CLAUDE_SYNTHETIC_MODEL } from "../provider/Drivers/claudeUsage.ts";
 import { type CreditedUsageRecord as UsageRecord, mergeUsageCopies } from "./usageAggregation.ts";
 import { GUARD_LENGTH, type TranscriptParsePosition } from "./usageTranscriptReader.ts";
 
-const USAGE_SCAN_CACHE_VERSION = 19 as const;
+const USAGE_SCAN_CACHE_VERSION = 21 as const;
 const SPEED_COMPATIBLE_SINCE_VERSION = 4;
 
 /**
@@ -14,8 +14,12 @@ const SPEED_COMPATIBLE_SINCE_VERSION = 4;
  * replace it, dropping saved usage for deleted transcripts. Separate files keep
  * the newer one; older files are removed once it is saved.
  */
-export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v19.json";
+export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v21.json";
+/** Older versions that saved a `.changes` file next to their snapshot. */
+export const LEGACY_SCAN_CACHE_FILE_NAMES_WITH_CHANGES = ["usage-scan-cache-v20.json"] as const;
 export const LEGACY_SCAN_CACHE_FILE_NAMES = [
+  ...LEGACY_SCAN_CACHE_FILE_NAMES_WITH_CHANGES,
+  "usage-scan-cache-v19.json",
   "usage-scan-cache-v18.json",
   "usage-scan-cache-v17.json",
   "usage-scan-cache-v16.json",
@@ -86,6 +90,7 @@ interface SerializedFile {
 }
 
 interface SerializedCache {
+  readonly grokTurnFallback?: boolean;
   readonly version: number;
   readonly models: readonly string[];
   readonly sessions: readonly string[];
@@ -193,6 +198,7 @@ export function makeScanCacheWriter(): (
     const tail = JSON.stringify({
       ...extra,
       version: USAGE_SCAN_CACHE_VERSION,
+      grokTurnFallback: true,
       models: tables.models,
       sessions: tables.sessions,
     });
@@ -200,6 +206,37 @@ export function makeScanCacheWriter(): (
   }
   // Snapshot now: the encoding runs later, while the file is written.
   return (cache, extra) => encode([...cache], extra);
+}
+
+/**
+ * Entries changed since the base snapshot, or undefined when the base must be rewritten: file
+ * order carries dedupe precedence, so only appended paths are allowed, and large deltas compact.
+ */
+export function scanCacheBase(id: string, files: ScanCache) {
+  const paths = [...files.keys()];
+  const entries = new WeakSet(files.values());
+  return {
+    id,
+    changes(current: ScanCache): ScanCache | undefined {
+      const changes: ScanCache = new Map();
+      let index = 0;
+      let totalRows = 0;
+      let changedRows = 0;
+      for (const [path, entry] of current) {
+        if (index < paths.length && paths[index] !== path) return undefined;
+        index += 1;
+        const rows =
+          1 + entry.records.length + entry.tailRecords.length + entry.malformedRecords.length;
+        totalRows += rows;
+        if (!entries.has(entry)) {
+          changedRows += rows;
+          changes.set(path, entry);
+        }
+      }
+      if (index < paths.length || changedRows * 4 >= totalRows) return undefined;
+      return changes;
+    },
+  };
 }
 
 function isRecordArray(value: unknown): value is readonly unknown[] {
@@ -262,23 +299,23 @@ export function decodeScanCache(
       const slot16 = row[16];
       const slot17 = row[17];
       // Fork v6 stored [credits, creditBalance] at 12..13; v7+ stores unresolvedServiceTierTurnId at 12,
-      // [credits, creditBalance] at 13..14, v18+ stores cacheCreation1hTokens at 15 (upstream v13..v18 used 13)
-      // and creditBalanceTimestampMs at 16, and v19+ stores modelCalls at 17 (upstream v18 used 14).
+      // [credits, creditBalance] at 13..14, v18+ stores cacheCreation1hTokens at 15 (upstream v13+ uses 13)
+      // and creditBalanceTimestampMs at 16, and v19+ stores modelCalls at 17 (upstream v18+ uses 14).
       const unresolvedServiceTierTurnId = supportsUnresolvedTier ? slot12 : undefined;
-      const isUpstreamV13ToV18Cache1h = version >= 13 && version <= 18 && row.length === 14;
-      const isUpstreamV18ModelCalls =
-        version === 18 &&
+      const isUpstreamCache1h = version >= 13 && row.length === 14;
+      const isUpstreamModelCalls =
+        version >= 18 &&
         row.length === 15 &&
         provider !== "codex" &&
         typeof slot13 === "number" &&
         typeof slot14 === "number";
-      const isUpstreamV13ToV18 = isUpstreamV13ToV18Cache1h || isUpstreamV18ModelCalls;
-      const credits = version === 6 ? slot12 : isUpstreamV13ToV18 ? undefined : slot13;
-      const creditBalance = version === 6 ? slot13 : isUpstreamV13ToV18 ? undefined : slot14;
-      const rawCacheCreation1h = isUpstreamV13ToV18 ? slot13 : slot15;
+      const isUpstreamLayout = isUpstreamCache1h || isUpstreamModelCalls;
+      const credits = version === 6 ? slot12 : isUpstreamLayout ? undefined : slot13;
+      const creditBalance = version === 6 ? slot13 : isUpstreamLayout ? undefined : slot14;
+      const rawCacheCreation1h = isUpstreamLayout ? slot13 : slot15;
       const cacheCreation1h = rawCacheCreation1h === undefined ? 0 : rawCacheCreation1h;
-      const creditBalanceTimestampMs = version >= 18 && !isUpstreamV13ToV18 ? slot16 : undefined;
-      const modelCalls = isUpstreamV18ModelCalls
+      const creditBalanceTimestampMs = version >= 18 && !isUpstreamLayout ? slot16 : undefined;
+      const modelCalls = isUpstreamModelCalls
         ? slot14
         : version >= 19 && slot17 !== undefined
           ? slot17
@@ -434,11 +471,12 @@ export function decodeScanCache(
         ));
     // Keep deleted rollouts, but re-parse incompatible reducer state or undated Codex credit balances:
     // v13 1h cache writes, v14 Codex ledgers, v15/v18 skipped Codex requests,
-    // v17 time-keyed Grok turns, v19 Grok modelCalls for per-call context tiers.
+    // v17 time-keyed Grok turns, v20 Claude thinking tokens (fork v19 predated upstream v19),
+    // v21 Grok negative model costs, `grokTurnFallback` all-zero Grok model counts.
     const legacy =
       hasUndatedCodexCreditBalance ||
-      (provider === "claude" && version < 13) ||
-      (provider === "grok" && version < 19) ||
+      (provider === "claude" && version < 20) ||
+      (provider === "grok" && (version < 21 || root.grokTurnFallback !== true)) ||
       (format.state !== undefined &&
         (version < 6 ||
           (provider === "codex" && (version < 14 || (version < 18 && malformedCount > 0)))));

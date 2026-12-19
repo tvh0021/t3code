@@ -18,6 +18,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import { makeCli } from "../binCli.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -38,6 +39,7 @@ import * as ConnectReachability from "./ConnectReachability.ts";
 import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 import * as RelayClientLedger from "./RelayClientLedger.ts";
+import { hasCloudPublicConfig } from "./hasCloudPublicConfig.ts";
 import * as ServerSelfUpdate from "./selfUpdate.ts";
 
 // A regression that waits on removed Connect behavior must fail here, not hang for the suite timeout.
@@ -299,7 +301,7 @@ describe("pruning runtimes on start", () => {
       input.executable === "own runtime"
         ? yield* fs.realPath(path.join(versionsDir, packageJson.version, "t3"))
         : "/usr/local/bin/node";
-    const removed = yield* ServerSelfUpdate.pruneRuntimesOnStart({
+    const removed = yield* ServerSelfUpdate.pruneRuntimes({
       baseDir,
       managed: input.managed ?? false,
     }).pipe(
@@ -357,6 +359,30 @@ describe("pruning runtimes on start", () => {
       const { removed, remaining } = yield* pruneOnStart({ executable: "elsewhere" });
       expect(removed).toEqual([]);
       expect(remaining).toEqual([staleVersion, packageJson.version].toSorted());
+    }),
+  );
+});
+
+describe("CLI with T3 Connect removed", () => {
+  it.effect("defaults cloudEnabled to false and registers the unavailable connect stub", () =>
+    Effect.gen(function* () {
+      expect(hasCloudPublicConfig).toBe(false);
+      const findConnect = (
+        cli: Awaited<
+          ReturnType<
+            typeof makeCli extends (...a: never) => Effect.Effect<infer A>
+              ? () => Promise<A>
+              : never
+          >
+        >,
+      ) =>
+        cli.subcommands
+          .flatMap((group) => group.commands)
+          .find((command) => command.name === "connect");
+      const defaultConnect = findConnect(yield* makeCli());
+      const disabledConnect = findConnect(yield* makeCli({ cloudEnabled: false }));
+      expect(defaultConnect).toBe(disabledConnect);
+      expect(defaultConnect?.description ?? "").not.toContain("Set up T3 Connect");
     }),
   );
 });

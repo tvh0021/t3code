@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import {
   mergeUsageCopies,
+  preAggregateFileRecords,
   resolveModelAliases,
   UsageAggregator,
   type CreditedUsageRecord,
@@ -323,5 +324,19 @@ describe("UsageAggregator", () => {
         creditBalanceTimestampMs: Date.parse("2026-08-01T00:01:03.000Z"),
       });
     }
+  });
+
+  it("keeps sessions when a file switches model and then returns", () => {
+    const rows = [
+      record(),
+      record({ sessionId: "s2" }),
+      record({ model: "other" }),
+      record({ sessionId: "s3" }),
+    ];
+    const { buckets } = preAggregateFileRecords(rows, { rates, timeZone: "UTC" });
+    expect(buckets.map((b) => [b.model, b.records, b.sessionIds])).toEqual([
+      ["claude-fable-5", 3, ["session-a", "s2", "s3"]],
+      ["other", 1, ["session-a"]],
+    ]);
   });
 });

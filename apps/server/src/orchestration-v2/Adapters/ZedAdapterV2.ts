@@ -31,20 +31,20 @@ import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
 import { makeAcpNativeLoggerFactory } from "@t3tools/provider-acp/server/nativeLogging";
+import { AcpProviderCapabilities } from "@t3tools/provider-acp/server/capabilities";
 import {
-  AcpProviderCapabilitiesV2,
-  makeAcpAdapterV2,
-  type AcpAdapterV2Flavor,
-  type AcpAdapterV2RuntimeInput,
+  makeAcpAdapter,
+  type AcpAdapterFlavor,
+  type AcpAdapterRuntimeInput,
 } from "@t3tools/provider-acp/server/adapter";
 import { makeZedAcpRuntime, type ZedAcpRuntimeInput } from "../../provider/acp/ZedAcpSupport.ts";
 
 const ZED_PROVIDER = ProviderDriverKind.make("zed");
 
 const ZedProviderCapabilitiesV2 = {
-  ...AcpProviderCapabilitiesV2,
+  ...AcpProviderCapabilities,
   sessions: {
-    ...AcpProviderCapabilitiesV2.sessions,
+    ...AcpProviderCapabilities.sessions,
     supportsModelSwitchInSession: true,
     supportsRuntimeModeSwitchInSession: false,
   },
@@ -65,11 +65,11 @@ export interface ZedAdapterV2Options {
     started: AcpSessionRuntime.AcpSessionRuntimeStartResult,
     cwd: string,
   ) => Effect.Effect<void>;
-  readonly onSessionEvent?: AcpAdapterV2Flavor["onSessionEvent"];
+  readonly onSessionEvent?: AcpAdapterFlavor["onSessionEvent"];
   /** Runs after every prompt settles, whatever its outcome. Must not block. */
   readonly onPromptSettled?: Effect.Effect<void>;
-  readonly nativeLogging?: Parameters<typeof makeAcpAdapterV2>[0]["nativeLogging"];
-  readonly continuationRequests?: Parameters<typeof makeAcpAdapterV2>[0]["continuationRequests"];
+  readonly nativeLogging?: Parameters<typeof makeAcpAdapter>[0]["nativeLogging"];
+  readonly continuationRequests?: Parameters<typeof makeAcpAdapter>[0]["continuationRequests"];
 }
 
 interface ZedFlavorServices {
@@ -137,9 +137,9 @@ export function zedPromptFailure(cause: unknown) {
 
 function makeZedAcpAdapterFlavor(
   options: ZedAdapterV2Options & ZedFlavorServices,
-): AcpAdapterV2Flavor {
+): AcpAdapterFlavor {
   const makeRuntime = Effect.fn("ZedAdapterV2.makeRuntime")(
-    function* (input: AcpAdapterV2RuntimeInput) {
+    function* (input: AcpAdapterRuntimeInput) {
       const scope = yield* Scope.fork(yield* Effect.scope);
       const runtime = yield* options
         .makeRuntime({ ...input, zedSettings: undefined })
@@ -204,7 +204,7 @@ const makeZedAdapterV2 = Effect.fn("makeZedAdapterV2")(function* (options: ZedAd
     path: yield* Path.Path,
     host: yield* ProviderHost.ProviderHost,
   };
-  return yield* makeAcpAdapterV2({
+  return yield* makeAcpAdapter({
     instanceId: options.instanceId,
     flavor: makeZedAcpAdapterFlavor({ ...options, ...services }),
     selfInvocation: options.selfInvocation,
