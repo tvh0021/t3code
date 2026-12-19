@@ -58,7 +58,7 @@ model/limits probes, billing ledger scanner, turn usage writer, mobile usage
 compatibility filter, PDF text-extraction worker changes (`DocumentText.ts`,
 `documentTextWorker.ts`, server `pdfjs-dist`), and all UI/i18n wiring were removed
 in 0.19.0 after the developer canceled the ChatLLM subscription.
-`usageScanCache.ts` remains at v19 with the fork's slot layout (slots 12..16 for
+`usageScanCache.ts` (now v21) keeps the fork's slot layout (slots 12..16 for
 Codex credits and snapshot timestamps, slot 17 for `modelCalls`) so existing
 caches decode cleanly and drop old `abacus` entries individually.
 
@@ -113,7 +113,7 @@ Effort and thinking variants of a model share one row. Credit-based usage is
 shown separately from subscription usage. Day and hour columns, totals and charts
 count subscription costs only. Locally generated Claude `<synthetic>` messages
 do not count as usage. The period picker includes All time
-(`Cmd/Ctrl+Shift+5`) and remembers the last period. Every provider is read from its native transcripts or database. Antigravity model aliases share a priced model row, and unnamed
+(`Cmd+Option+5` on macOS, `Ctrl+Shift+5` elsewhere) and remembers the last period. Every provider is read from its native transcripts or database. Antigravity model aliases share a priced model row, and unnamed
 steps inherit the nearest named model when available. Long-context tokens and
 Claude 1-hour cache writes use their tier rates, including historical launch
 rates. Codex credits follow balance snapshot timestamps across ledger entries
@@ -121,6 +121,16 @@ and rollouts; older cached entries missing those timestamps are reparsed.
 
 **Decisions.**
 
+- After 0.19.0: adopted upstream `usageScanCache.ts` v21 with a fork-v19
+  migration reader (`Claude < 20` so fork-v19 Claude entries re-parse once for
+  thinking tokens, `Grok < 21 || !grokTurnFallback`, `Codex < 18` with recorded
+  parse errors, and any accepted Codex cache version with undated credit
+  balances), preserving cached files and Codex credit/timestamp/modelCalls
+  slots (12..17). Mirrored
+  upstream's macOS screenshot workaround in `packages/shared/src/keybindings.ts`
+  by binding `usage.period.all` to `mod+alt+5` on macOS
+  (`usagePageOpen && isMac`) and `mod+shift+5` elsewhere
+  (`usagePageOpen && !isMac`).
 - 0.19.0: integrated upstream's daily pre-aggregated file rollup fast
   path (`preAggregateFileRecords` / `addPreAggregated`) with Codex credit
   reconciliation and historical launch-rate pricing (`record.timestampMs`).
@@ -231,25 +241,26 @@ gone, and every mobile client now gets v6 without ChatLLM.
 
 **Now.** Limits shows reset countdowns for Zed besides upstream's providers.
 Antigravity limits come from upstream's `agy usage --json` probe (requires
-`agy >= 1.5.22`): per-instance `antigravity-oauth-token` file probes run
-isolated under `usage-home` (unlinking any legacy 0.18.2
-`usage-home/Library/Keychains` symlink before file-token probes and on
-sign-out), personal OAuth without a file token preserves real `HOME` so `agy`
-can read the macOS login Keychain, and business OAuth without a file token
-returns `unsupported` before launching `agy`. Windows use Gemini-first,
+`agy >= 1.5.22`): per-instance file-token probes copy either
+`antigravity-oauth-token-unified` (when `antigravity-oauth-token-unified-session`
+is present and `AGY_UNIFIED_LOGIN` is enabled) or `antigravity-oauth-token`
+into a scoped `t3-agy-usage-*` temp directory and delete any legacy
+`usage-home` token copy. Upstream (`e701838484`) removed the personal OAuth
+macOS Keychain fallback, so Keychain-only Macs need to sign in again to write
+a profile token file. Windows use Gemini-first,
 shortest-window-first ordering (`sortUsageWindows`). Zed shows
 `$X of $Y spent`, or `$X spent, no limit`. After rollover, T3 advances an ended
 billing period by calendar months and rereads spend once.
 
 **Decisions.**
 
-- After 0.19.0: macOS Antigravity reports no account email (the Keychain sign-in
-  leaves no token file), so each Mac on one Google account got its own Limits
-  column. `collectLimitAccounts` (`packages/shared/src/usageLimits.ts`) merges
-  native rows without an identity when every used window resets within a
-  minute of the other's. Unused windows roll with each read and are ignored, so
-  untouched accounts stay apart. This runs in the client, so it also merges
-  machines on upstream builds.
+- After 0.19.0: upstream removed the Antigravity Keychain fallback
+  (`e701838484`), so Keychain-only Macs need to sign in again. Keep the
+  anonymous Antigravity Mac merge in `collectLimitAccounts`
+  (`packages/shared/src/usageLimits.ts` — merging native rows without an
+  identity when every used window resets within a minute of the other's, while
+  ignoring rolling unused windows) for one more release until every paired Mac
+  runs this build and `agy >= 1.5.30`, then drop it.
 - 0.18.2 (AG-QUOTA-003): on macOS, `agy 1.5.x` authenticates through the login
   Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
   absent while `usage-home` hid `$HOME/Library/Keychains`. Fork 0.18.2 probed
@@ -469,8 +480,9 @@ things:
 - **Review worktrees.** A `reviewRef` is resolved to a commit and passed to
   upstream's `isolation: "worktree"` as its base, so the child reviews that
   commit instead of the parent's current one (`OrchestratorMcpService.ts`).
-  A task in a linked environment can't use a worktree, so the server rejects
-  `reviewRef` with a remote `target.environmentId`.
+  `reviewRef` is only supported on local worktrees and is not forwarded across
+  linked environments, so the server rejects `reviewRef` with a remote
+  `target.environmentId`.
 - **User orchestration rules.** Top-level turns receive T3's full orchestration
   sections plus `~/.agents/ORCHESTRATION.md` (or `T3_USER_ORCHESTRATION_INSTRUCTIONS`).
   Delegated subagent turns (`isDelegatedSubagentTurn`, except direct human
@@ -491,6 +503,16 @@ things:
 
 **Decisions.**
 
+- After 0.19.0: gated the `SubagentStart` child orchestration block
+  (`t3OrchestrationInstructions({ subagent: true })`) behind a fork-only
+  `subagentOrchestrationInstructions` option on `makeClaudeQueryOptions`
+  (`apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts`) — default off
+  in direct unit calls so upstream's `"gives native subagents browser and
+  device blocks"` test passes unchanged, and enabled on the live adapter path.
+  Kept rejecting remote `reviewRef` in `OrchestratorMcpService.ts` and reworded
+  the comment and error message to explain that `reviewRef` is only supported on
+  local worktrees and not forwarded across linked environments (rather than
+  claiming linked environments cannot use worktrees).
 - 0.16.3: replaced the blanket child-delegation ban in
   `orchestrationInstructions.ts` with an anti-pass-through rule so delegated
   children can fan out independent parallel pieces or specialists/reviewers with
