@@ -362,7 +362,7 @@ describe("readTranscriptRecords resume", () => {
     await NodeFSP.writeFile(plainPath, rollout);
     await NodeFSP.writeFile(compressedPath, NodeZlib.zstdCompressSync(rollout));
 
-    const { files } = await listTranscriptFiles(dir, 0);
+    const { files } = await listTranscriptFiles([dir], 0);
     assert.deepStrictEqual(files.map((file) => file.path).toSorted(), [compressedPath, plainPath]);
 
     const plain = await readTranscriptRecords(plainPath, TEST_FORMATS.codex);

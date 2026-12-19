@@ -5351,7 +5351,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       const h = yield* makeClaudeHarness();
       const declinedResult = (uuid: string) =>
         F.raw({
-          ...F.result("Done.", { uuid }),
+          ...F.result({ result: "Done.", uuid }),
           fast_mode_state: "off",
           fast_mode_disabled_reason: "extra_usage_disabled",
         });
@@ -5370,7 +5370,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
           subtype: "init",
           fast_mode_state: "on",
           uuid: "00000000-0000-4000-8000-000000000311",
-          session_id: h.nativeThreadId,
+          session_id: h.providerThread.nativeThreadRef!.nativeId,
         }),
         declinedResult("00000000-0000-4000-8000-000000000312"),
       ]);
@@ -5405,7 +5405,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       const h = yield* makeClaudeHarness();
       const declinedResult = (uuid: string) =>
         F.raw({
-          ...F.result("Done.", { uuid }),
+          ...F.result({ result: "Done.", uuid }),
           fast_mode_state: "off",
           fast_mode_disabled_reason: "extra_usage_disabled",
         });

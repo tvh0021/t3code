@@ -44284,7 +44284,6 @@
       }
     ]
   ],
-  "d818fe0e2e529c56": "Szacunkowe API",
   "5966626a3cd05f14": "Szczegóły użycia bez ceny",
   "a9f93d88f46da966": [
     [
@@ -44405,14 +44404,6 @@
     ]
   ],
   "19ace67a44293eba": "Użycie",
-  "735721dc1728e03f": [
-    "Szacunek API wyklucza ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " rekordy bez ceny."
-  ],
   "6753deea17e91bf5": "Współdzielone użycie ChatGPT",
   "b3481abb98960bd9": "Sumy",
   "8a86175b5560c0b4": "Podział",

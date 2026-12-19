@@ -3237,42 +3237,46 @@ describe("AcpAdapter", () => {
             onResumeSession: restoreErr,
           }),
         });
-      const replacement = acp.thread.currentProviderThread();
-      assert.equal(resumeCalls, 1);
-      assert.equal(newCalls, 1);
-      const staleThread: OrchestrationV2ProviderThread = {
-        ...replacement,
-        nativeMetadata: null,
-        nativeThreadRef: { driver: ACP_TEST_DRIVER, nativeId: "stale-session", strength: "strong" },
-      };
-      const resumeErr = yield* acp.harness.session
-        .resumeThread({
-          providerThread: staleThread,
+        const replacement = acp.thread.currentProviderThread();
+        assert.equal(resumeCalls, 1);
+        assert.equal(newCalls, 1);
+        const staleThread: OrchestrationV2ProviderThread = {
+          ...replacement,
+          nativeMetadata: null,
+          nativeThreadRef: {
+            driver: ACP_TEST_DRIVER,
+            nativeId: "stale-session",
+            strength: "strong",
+          },
+        };
+        const resumeErr = yield* acp.harness.session
+          .resumeThread({
+            providerThread: staleThread,
+            modelSelection: acp.modelSelection,
+            runtimePolicy: acp.runtimePolicy,
+          })
+          .pipe(Effect.flip);
+        assert.equal(resumeErr._tag, "ProviderAdapterResumeThreadError");
+        assert.equal(resumeCalls, 1);
+        assert.notEqual(replacement.nativeThreadRef?.nativeId, "stale-session");
+        const preserved = yield* acp.harness.session.ensureThread({
+          threadId: acp.threadId,
           modelSelection: acp.modelSelection,
           runtimePolicy: acp.runtimePolicy,
-        })
-        .pipe(Effect.flip);
-      assert.equal(resumeErr._tag, "ProviderAdapterResumeThreadError");
-      assert.equal(resumeCalls, 1);
-      assert.notEqual(replacement.nativeThreadRef?.nativeId, "stale-session");
-      const preserved = yield* acp.harness.session.ensureThread({
-        threadId: acp.threadId,
-        modelSelection: acp.modelSelection,
-        runtimePolicy: acp.runtimePolicy,
-      });
-      assert.equal(preserved.nativeMetadata?.itemIdentityVersion, 2);
-      const { terminal } = yield* acp.thread.turn("hello");
-      assert.equal(
-        terminal.providerTurnId,
-        idAllocator.derive.providerTurn({
-          driver: ACP_TEST_DRIVER,
-          nativeTurnId: acpScopedNativeId(
-            acp.instanceId,
-            `${preserved.nativeThreadRef?.nativeId}:turn:1`,
-          ),
-        }),
-      );
-    }).pipe(Effect.provide(layerTest)),
+        });
+        assert.equal(preserved.nativeMetadata?.itemIdentityVersion, 2);
+        const { terminal } = yield* acp.thread.turn("hello");
+        assert.equal(
+          terminal.providerTurnId,
+          idAllocator.derive.providerTurn({
+            driver: ACP_TEST_DRIVER,
+            nativeTurnId: acpScopedNativeId(
+              acp.instanceId,
+              `${preserved.nativeThreadRef?.nativeId}:turn:1`,
+            ),
+          }),
+        );
+      }).pipe(Effect.provide(layerTest)),
   );
 
   const openInactivityHarness = Effect.fn("openInactivityHarness")(function* (

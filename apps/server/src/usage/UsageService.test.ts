@@ -352,6 +352,7 @@ function cursorSource(summary: { readonly sources: readonly UsageSource[] }) {
 const seedCodexHistory = (input: {
   id: string;
   sessionId?: string;
+  model?: string;
   options?: readonly { id: string; value: string | boolean }[];
 }) =>
   Effect.gen(function* () {
@@ -359,7 +360,7 @@ const seedCodexHistory = (input: {
     const { id } = input;
     const selection = {
       instanceId: "codex",
-      model: "gpt-6-astra",
+      model: input.model ?? "gpt-6-astra",
       options: input.options ?? [{ id: "serviceTier", value: "priority" }],
     };
     const run = {
@@ -2271,7 +2272,7 @@ describe("UsageService", () => {
             payload: { type: "thread_settings_applied", thread_settings: { service_tier } },
           });
         const firstUsage = counted(100, 20, 100, 20);
-        const bad = counted(10, 2, 130, 28);
+        const bad = counted(50, 2, 130, 28);
         // Cross the reader's projection threshold so cumulative fields must survive selection.
         const stale = counted(20, 5, 100, 20).replace(
           '"payload":',

@@ -3811,6 +3811,12 @@ describe("AntigravityAdapter forwarded child tool calls", () => {
 
 describe("AntigravityAdapter fork background tasks and intent", () => {
   const flavor = makeAntigravityAcpAdapterFlavor({
+    instanceId: ProviderInstanceId.make("antigravity-fork-test"),
+    random: undefined as never,
+    fileSystem: undefined as never,
+    path: undefined as never,
+    host: undefined as never,
+    selfInvocation: undefined as never,
     makeRuntime: () => Effect.die("unused"),
     withProcess: (_stop, task) => task,
     defaultModel: Effect.undefined,

@@ -37053,7 +37053,6 @@
       }
     ]
   ],
-  "d818fe0e2e529c56": "Estimativa da API",
   "5966626a3cd05f14": "Detalhes do uso sem preço",
   "a9f93d88f46da966": [
     [
@@ -37148,14 +37147,6 @@
     ]
   ],
   "19ace67a44293eba": "Uso",
-  "735721dc1728e03f": [
-    "A estimativa da API exclui ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " registros sem preço."
-  ],
   "6753deea17e91bf5": "Uso compartilhado do ChatGPT",
   "b3481abb98960bd9": "Totais",
   "8a86175b5560c0b4": "Detalhamento",
