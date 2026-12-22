@@ -572,6 +572,12 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
   for Documents access again. A stable signing identity keeps the grants.
 - 0.1.4: launch no longer shows Keychain dialogs for old or locked credentials.
   Encryption stays on; explicit cookie imports can still ask.
+- Unreleased: on macOS, `packages/tailscale` reads status, Serve routes, and
+  prefs from the Tailscale app's LocalAPI, not the `tailscale` CLI. The CLI is
+  the app itself. On 2026-12-22 the 30-second Serve check launched it while
+  macOS was reloading VPN settings; the VPN profile was replaced and Tailscale
+  stayed stopped. When the LocalAPI does not answer, reads fail and retry; they
+  never fall back to the CLI. Publishing and removing a route still use it.
 
 ## Privacy hardening
 
