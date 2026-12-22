@@ -9,6 +9,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AuthStandardClientScopes, ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
 import * as NetService from "@t3tools/shared/Net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { MacAppLocalApi } from "@t3tools/tailscale";
 import { assert, describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -525,6 +526,8 @@ describe("t3 pair", () => {
         const error = yield* provideCliTestLayers(
           runCli(["pair", "--base-dir", baseDir, "--tailscale"]).pipe(
             Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            // Answers come from the mocked CLI, never the developer's own Tailscale app.
+            Effect.provideService(MacAppLocalApi, async () => undefined),
             Effect.flip,
           ),
         );

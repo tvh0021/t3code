@@ -2,6 +2,7 @@ import { ExecutionEnvironmentDescriptor } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import { isLocalLoopbackHost, normalizeHostname } from "@t3tools/shared/hostClassification";
+import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -10,6 +11,8 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a FileSystem requirement would reach every caller.
+import * as NodeFSP from "node:fs/promises";
 
 export const DEFAULT_TAILSCALE_SERVE_PORT = 443;
 /**
@@ -242,6 +245,65 @@ export const parseTailscaleStatus = (
     }),
   );
 
+export interface MacAppLocalApiAddress {
+  readonly port: string;
+  readonly token: string;
+}
+
+/**
+ * Finds the LocalAPI from the files the macOS app keeps in `directory`. The app recreates them
+ * whenever its network extension restarts, so once found, a missing file yields the last address:
+ * the read then fails and retries instead of launching the CLI in the middle of that restart.
+ */
+export const makeMacAppLocalApiFinder = (directory: string) => {
+  let last: MacAppLocalApiAddress | undefined;
+  return async () => {
+    try {
+      const port = await NodeFSP.readlink(`${directory}/ipnport`);
+      const token = await NodeFSP.readFile(`${directory}/sameuserproof-${port}`, "utf8");
+      last = { port, token: token.trim() };
+    } catch {
+      // Keep the last address.
+    }
+    return last;
+  };
+};
+
+/**
+ * Where the standalone macOS app serves its LocalAPI, or undefined without that app or without
+ * permission to read its token (admins only); those installs keep using the CLI.
+ */
+export const MacAppLocalApi = Context.Reference<() => Promise<MacAppLocalApiAddress | undefined>>(
+  "@t3tools/tailscale/MacAppLocalApi",
+  {
+    defaultValue: () => makeMacAppLocalApiFinder("/Library/Tailscale"),
+  },
+);
+
+// `fetch` rejects with a TypeError whose cause is the socket error.
+const isConnectionRefused = (error: unknown) =>
+  error instanceof Error &&
+  error.cause instanceof Error &&
+  "code" in error.cause &&
+  error.cause.code === "ECONNREFUSED";
+
+/** The LocalAPI resource each read-only command prints. */
+const LOCAL_API_RESOURCE = { status: "status", serve: "serve-config", debug: "prefs" } as const;
+
+const fetchLocalApi = async (
+  address: MacAppLocalApiAddress,
+  resource: string,
+  signal: AbortSignal,
+) => {
+  // oxlint-disable-next-line effecttsgo/global-fetch -- an HttpClient requirement would reach every caller.
+  const response = await fetch(`http://127.0.0.1:${address.port}/localapi/v0/${resource}`, {
+    headers: { Authorization: `Basic ${Buffer.from(`:${address.token}`).toString("base64")}` },
+    signal,
+  });
+  if (!response.ok) throw new Error(`Tailscale LocalAPI answered ${response.status}.`);
+  return await response.text();
+};
+
 const readTailscaleOutput = Effect.fn("tailscale.readTailscaleOutput")(function* (
   subcommand: "status" | "serve" | "debug",
   args: readonly string[],
@@ -258,7 +320,28 @@ const readTailscaleOutput = Effect.fn("tailscale.readTailscaleOutput")(function*
   const command = ChildProcess.make(executable, [...args], {
     forceKillAfter: TAILSCALE_KILL_GRACE,
   });
+  const findLocalApi = yield* MacAppLocalApi;
   return yield* Effect.gen(function* () {
+    // The macOS CLI is the app itself, and launching it can touch the system VPN profile. A launch
+    // while macOS was reloading its VPN settings coincided with that profile being replaced and
+    // Tailscale left stopped, so polling must not launch it, even when the LocalAPI is briefly down.
+    const localApi =
+      hostPlatform === "darwin" ? yield* Effect.promise(() => findLocalApi()) : undefined;
+    if (localApi !== undefined) {
+      return yield* Effect.tryPromise({
+        try: (signal) => fetchLocalApi(localApi, LOCAL_API_RESOURCE[subcommand], signal),
+        catch: (cause) =>
+          isConnectionRefused(cause)
+            ? // The app has quit; callers know this from the CLI as a "not running" exit.
+              new TailscaleCommandExitError({
+                ...commandContext,
+                exitCode: 1,
+                stderrLength: 0,
+                stderrDiagnostic: "not-running",
+              })
+            : new TailscaleCommandOutputError({ ...commandContext, cause }),
+      });
+    }
     const child = yield* spawner.spawn(command).pipe(
       Effect.mapError((cause) => new TailscaleCommandSpawnError({ ...commandContext, cause })),
       // Spawning can also fail as a defect rather than a typed error - a
@@ -897,6 +980,15 @@ export const manageTailscaleServe = Effect.fn("tailscale.manageTailscaleServe")(
     Effect.andThen(readHolder),
     Effect.flatMap((holder) =>
       holder === "none" || holder === "dead"
+        ? Effect.map(
+            Effect.option(readTailscaleStatus),
+            // A stopped or restarting Tailscale can report no routes; wait until it runs again.
+            (status) => Option.isSome(status) && status.value.running !== false,
+          )
+        : Effect.succeed(false),
+    ),
+    Effect.flatMap((shouldRepair) =>
+      shouldRepair
         ? ensureTailscaleServe({
             localPort: configured.route.localPort,
             servePort: configured.route.servePort,

@@ -9,6 +9,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 
 import * as NetService from "@t3tools/shared/Net";
+import { MacAppLocalApi } from "@t3tools/tailscale";
 
 import * as EnvironmentAuthPolicy from "../auth/EnvironmentAuthPolicy.ts";
 import * as ManagedLimits from "./managedLimits.ts";
@@ -153,6 +154,8 @@ it.effect(
         host: "127.0.0.1",
         port: 3773,
       }).pipe(
+        // Answers come from the mocked CLI, never the developer's own Tailscale app.
+        Effect.provideService(MacAppLocalApi, async () => undefined),
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
           ChildProcessSpawner.make((command) => {
@@ -375,6 +378,8 @@ it.effect(
           host: "127.0.0.1",
           port: 3773,
         }).pipe(
+          // Answers come from the mocked CLI, never the developer's own Tailscale app.
+          Effect.provideService(MacAppLocalApi, async () => undefined),
           Effect.provideService(
             ChildProcessSpawner.ChildProcessSpawner,
             ChildProcessSpawner.make(() =>
@@ -390,6 +395,8 @@ it.effect(
         host: "127.0.0.1",
         port: 3773,
       }).pipe(
+        // Answers come from the mocked CLI, never the developer's own Tailscale app.
+        Effect.provideService(MacAppLocalApi, async () => undefined),
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
           ChildProcessSpawner.make(() =>
@@ -402,6 +409,8 @@ it.effect(
         host: "127.0.0.1",
         port: 3773,
       }).pipe(
+        // Answers come from the mocked CLI, never the developer's own Tailscale app.
+        Effect.provideService(MacAppLocalApi, async () => undefined),
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
           ChildProcessSpawner.make(() =>

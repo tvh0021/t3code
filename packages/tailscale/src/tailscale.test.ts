@@ -12,14 +12,25 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a real loopback server stands in for the LocalAPI.
+import * as NodeHttp from "node:http";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- lays out the app's files in a temp directory.
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- lays out the app's files in a temp directory.
+import * as NodePath from "node:path";
 
 import {
   ensureTailscaleServe,
+  MacAppLocalApi,
+  makeMacAppLocalApiFinder,
   manageTailscaleServe,
   parseTailscaleServeRootHolders,
   parseTailscaleServeRoutesTo,
   parseTailscaleStatus,
   probeTailscaleHttpsEndpoint,
+  readTailscaleServeRoutesTo,
+  readTailscaleSshEnabled,
   readTailscaleStatus,
   TailscaleCommandExitError,
 } from "./tailscale.ts";
@@ -79,9 +90,11 @@ function mockHandle(result: { stdout?: string; stderr?: string; code?: number })
 // The executable name depends on the host platform (`tailscale.exe` on
 // Windows), so pin it: these tests assert the posix spelling.
 function layerSpawner(spawner: ChildProcessSpawner.ChildProcessSpawner["Service"]) {
-  return Layer.merge(
+  return Layer.mergeAll(
     Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Layer.succeed(HostProcess.Platform, "linux"),
+    // Never the developer's own Tailscale app, for tests that pin macOS.
+    Layer.succeed(MacAppLocalApi, async () => undefined),
   );
 }
 
@@ -330,6 +343,148 @@ describe("tailscale", () => {
       assert.isTrue(Exit.isFailure(exit), "no Serve route was configured");
     });
   });
+
+  const localApiServer = (answers: Record<string, unknown>) =>
+    Effect.acquireRelease(
+      Effect.promise(async () => {
+        const server = NodeHttp.createServer((request, response) => {
+          const answer = answers[request.url ?? ""];
+          const authorized =
+            request.headers.authorization ===
+            `Basic ${Buffer.from(":proof-token").toString("base64")}`;
+          response.statusCode = !authorized ? 401 : answer === undefined ? 500 : 200;
+          response.end(JSON.stringify(answer ?? null));
+        });
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const address = server.address();
+        if (address === null || typeof address === "string") throw new Error("no port");
+        return { server, port: String(address.port) };
+      }),
+      ({ server }) =>
+        Effect.promise(async () => {
+          server.closeAllConnections();
+          await new Promise((resolve) => server.close(resolve));
+        }),
+    );
+
+  it.live("macOS reads come from the app's LocalAPI and never launch the CLI", () =>
+    Effect.gen(function* () {
+      const { port } = yield* localApiServer({
+        "/localapi/v0/status": {
+          BackendState: "Running",
+          Self: { DNSName: "mac.tail.ts.net." },
+        },
+        "/localapi/v0/serve-config": {
+          Web: { "mac.tail.ts.net:443": { Handlers: { "/": { Proxy: "http://127.0.0.1:3773" } } } },
+        },
+        "/localapi/v0/prefs": { RunSSH: true, WantRunning: true },
+      });
+      const spawned: Array<ReadonlyArray<string>> = [];
+      const layer = layerMockSpawner((_command, args) => {
+        spawned.push(args);
+        return { code: 1 };
+      });
+      const read = Effect.all([
+        readTailscaleStatus,
+        readTailscaleServeRoutesTo({ host: "127.0.0.1", port: 3773 }),
+        readTailscaleSshEnabled,
+      ]).pipe(Effect.provideService(HostProcess.Platform, "darwin"));
+
+      const [status, routes, sshEnabled] = yield* read.pipe(
+        Effect.provideService(MacAppLocalApi, async () => ({ port, token: "proof-token" })),
+        Effect.provide(layer),
+      );
+      assert.isTrue(status.running);
+      assert.equal(status.magicDnsName, "mac.tail.ts.net");
+      assert.deepEqual(routes, [{ servePort: 443, mount: "/", host: "mac.tail.ts.net" }]);
+      assert.isTrue(sshEnabled);
+
+      const error = yield* read.pipe(
+        Effect.provideService(MacAppLocalApi, async () => ({ port, token: "stale-secret" })),
+        Effect.provide(layer),
+        Effect.flip,
+      );
+      assert.equal(error._tag, "TailscaleCommandOutputError");
+      assertCarriesNoSecret(error, "stale-secret");
+
+      // Nothing listens there any more: the app has quit.
+      const { port: closedPort } = yield* localApiServer({}).pipe(Effect.scoped);
+      const refused = yield* read.pipe(
+        Effect.provideService(MacAppLocalApi, async () => ({
+          port: closedPort,
+          token: "proof-token",
+        })),
+        Effect.provide(layer),
+        Effect.flip,
+      );
+      assert.equal(refused._tag, "TailscaleCommandExitError");
+      if (refused._tag === "TailscaleCommandExitError")
+        assert.equal(refused.stderrDiagnostic, "not-running");
+      assert.deepEqual(spawned, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it("keeps the last LocalAPI address while the restarting app recreates its files", async () => {
+    const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-tailscale-app-"));
+    const link = NodePath.join(directory, "ipnport");
+    try {
+      const find = makeMacAppLocalApiFinder(directory);
+      assert.isUndefined(await find());
+
+      await NodeFSP.symlink("4001", link);
+      await NodeFSP.writeFile(NodePath.join(directory, "sameuserproof-4001"), "first\n");
+      assert.deepEqual(await find(), { port: "4001", token: "first" });
+
+      await NodeFSP.rm(link);
+      assert.deepEqual(await find(), { port: "4001", token: "first" });
+      await NodeFSP.symlink("4002", link);
+      assert.deepEqual(await find(), { port: "4001", token: "first" });
+
+      await NodeFSP.writeFile(NodePath.join(directory, "sameuserproof-4002"), "second\n");
+      assert.deepEqual(await find(), { port: "4002", token: "second" });
+    } finally {
+      await NodeFSP.rm(directory, { recursive: true });
+    }
+  });
+
+  it.effect("macOS without the app's LocalAPI keeps using the CLI", () =>
+    Effect.gen(function* () {
+      const status = yield* readTailscaleStatus.pipe(
+        Effect.provideService(HostProcess.Platform, "darwin"),
+        Effect.provide(layerMockSpawner(() => ({ stdout: tailscaleStatusJson }))),
+      );
+      assert.equal(status.magicDnsName, "desktop.tail.ts.net");
+    }),
+  );
+
+  it.effect("manageTailscaleServe waits for a stopped Tailscale before repairing its route", () =>
+    Effect.gen(function* () {
+      let running: boolean | "unreadable" = true;
+      let publishes = 0;
+      const layer = Layer.mergeAll(
+        layerMockSpawner((_command, args) => {
+          if (args[0] === "status") {
+            if (running === "unreadable") return { code: 1 };
+            return { stdout: JSON.stringify({ BackendState: running ? "Running" : "Stopped" }) };
+          }
+          if (args.includes("--bg")) publishes += 1;
+          return { stdout: "{}" };
+        }),
+        Layer.mock(NetService.NetService, { hasListenerOnHost: () => Effect.succeed(true) }),
+      );
+      yield* manageTailscaleServe({ localPort: 3773, servePort: 8443 }).pipe(Effect.provide(layer));
+      assert.equal(publishes, 1);
+      running = false;
+      yield* TestClock.adjust("30 seconds");
+      assert.equal(publishes, 1);
+      running = "unreadable";
+      yield* TestClock.adjust("30 seconds");
+      assert.equal(publishes, 1);
+      running = true;
+      yield* TestClock.adjust("30 seconds");
+      assert.equal(publishes, 2);
+    }).pipe(Effect.scoped),
+  );
 
   it.effect(
     "manageTailscaleServe preserves a live third-party route and takes over once that listener dies",

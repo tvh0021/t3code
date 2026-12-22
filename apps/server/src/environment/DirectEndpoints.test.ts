@@ -1,5 +1,6 @@
 import * as FileSystem from "effect/FileSystem";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { MacAppLocalApi } from "@t3tools/tailscale";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { EnvironmentId } from "@t3tools/contracts";
@@ -240,6 +241,9 @@ const layerServeConfig = (host: string) =>
     ),
   );
 
+// Answers come from the mocked CLI, never the developer's own Tailscale app.
+const noMacAppLocalApi = async () => undefined;
+
 describe("DirectEndpoints Tailscale Serve", () => {
   effectIt.effect(
     "returns bound endpoints during validation and reuses only a completed Serve result",
@@ -294,7 +298,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
         yield* Deferred.succeed(finishRevalidation, undefined);
         expect(yield* Fiber.join(revalidating)).toEqual([bound]);
         expect(yield* service.resolveAvailable()).toEqual([bound]);
-      }),
+      }).pipe(Effect.provideService(MacAppLocalApi, noMacAppLocalApi)),
   );
 
   effectIt.effect(
@@ -391,6 +395,6 @@ describe("DirectEndpoints Tailscale Serve", () => {
 
         yield* Deferred.succeed(finishOlderResolveBridge, undefined);
         expect(yield* Fiber.join(olderResolve)).toEqual(expectedThird);
-      }),
+      }).pipe(Effect.provideService(MacAppLocalApi, noMacAppLocalApi)),
   );
 });
