@@ -118,9 +118,17 @@ steps inherit the nearest named model when available. Long-context tokens and
 Claude 1-hour cache writes use their tier rates, including historical launch
 rates. Codex credits follow balance snapshot timestamps across ledger entries
 and rollouts; older cached entries missing those timestamps are reparsed.
+On web and desktop, a disconnected machine keeps counting with the usage it last
+reported, labelled with that time.
 
 **Decisions.**
 
+- After 0.19.1: `usageLastKnown` (`packages/client-runtime/src/state/server.ts`)
+  saves all-time and past-24-hours usage per remote machine under a key without
+  dates, because upstream's `usageSummary` copies are keyed by exact window and
+  miss the next day. `withLastKnownUsage` cuts the copy to the window on screen.
+  Session counts for a cut copy are an upper bound (buckets carry no session
+  ids). Mobile is not wired up.
 - 0.19.1: adopted upstream `usageScanCache.ts` v21 with a fork-v19
   migration reader (`Claude < 20` so fork-v19 Claude entries re-parse once for
   thinking tokens, `Grok < 21 || !grokTurnFallback`, `Codex < 18` with recorded

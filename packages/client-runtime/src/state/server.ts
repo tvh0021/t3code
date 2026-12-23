@@ -31,6 +31,7 @@ import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   mergeWithDefaultKeybindings,
 } from "@t3tools/shared/keybindings";
+import { ALL_TIME_DAYS, makeWindow } from "@t3tools/shared/usageFormat";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -59,6 +60,7 @@ import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import { safeErrorLogAttributes } from "../errors/safeLog.ts";
 import * as Persistence from "../platform/persistence.ts";
 import { persistQuery, type QueryPersistence } from "./queryPersistence.ts";
+import { usageSummaryInput } from "./usage.ts";
 import { sameData } from "./sameData.ts";
 import {
   allWorkflowRunNodes,
@@ -981,6 +983,14 @@ const usageSummaryPersistence: QueryPersistence<UsageSummary> = {
       : baseUsageSummaryPersistence.save(environmentId, key, value),
 };
 
+const usageLastKnownPersistence: QueryPersistence<UsageSummary> = {
+  load: baseUsageSummaryPersistence.load,
+  save: (environmentId, key, value) =>
+    value.sources.some((source) => source.refreshing === true)
+      ? Effect.void
+      : baseUsageSummaryPersistence.save(environmentId, key, value),
+};
+
 const agentMcpServersOffWriting = new Map<EnvironmentId, ReadonlyArray<string>>();
 
 /**
@@ -1802,6 +1812,40 @@ export function createServerEnvironmentAtoms<R, E>(
             ),
           ),
         );
+      }),
+    }),
+    /**
+     * Personal fork: all-time and past-24-hours usage, keyed without dates. `usageSummary` saves
+     * one copy per window, so its copy from yesterday cannot answer for a machine offline today.
+     */
+    usageLastKnown: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:server:usage-last-known",
+      persistence: usageLastKnownPersistence,
+      staleTimeMs: USAGE_STALE_TIME_MS,
+      idleTtlMs: USAGE_IDLE_TTL_MS,
+      refreshTrigger: ({ environmentId }: { readonly environmentId: EnvironmentId }) =>
+        usageScanSettingsAtom(environmentId),
+      execute: Effect.fn("serverEnvironment.usageLastKnown")(function* (
+        { timeZone, resolution }: Required<Pick<UsageSummaryInput, "timeZone" | "resolution">>,
+        _emit: (value: UsageSummary) => Effect.Effect<void>,
+        previous: Option.Option<UsageSummary>,
+      ) {
+        const { target } = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+        const registry = yield* AtomRegistry.AtomRegistry;
+        const base = Option.getOrNull(previous);
+        const window = makeWindow(
+          resolution === "hour" ? 1 : ALL_TIME_DAYS,
+          DateTime.toDateUtc(yield* DateTime.now),
+          resolution,
+        );
+        const reply = yield* request(WS_METHODS.serverGetUsageSummary, {
+          ...usageSummaryInput(window, registry.get(usageModelFilterAtom(target.environmentId))),
+          timeZone,
+          awaitRefresh: true,
+          maxStaleMs: USAGE_MAX_STALE_MS,
+          ...(base?.revision === undefined ? {} : { ifRevision: base.revision }),
+        });
+        return hydrateUsageSummary(reply, base);
       }),
     }),
     resourceTelemetry: createEnvironmentRpcSubscriptionAtomFamily(runtime, {

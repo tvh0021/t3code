@@ -40,7 +40,7 @@ import {
 } from "../../hooks/useEnvironmentPin";
 import { useOrderWhileOpen } from "../../hooks/useOrderWhileOpen";
 import { usePrimarySettings } from "../../hooks/useSettings";
-import { resolveHour12 } from "../../timestampFormat";
+import { formatDateTimeTimestamp, resolveHour12 } from "../../timestampFormat";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentPresentations } from "../../state/presentation";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";
@@ -586,7 +586,8 @@ export function UsagePage() {
               />
             ) : shown === null ? (
               <UsageSkeleton />
-            ) : !canReadDiagnostics ? (
+            ) : !canReadDiagnostics &&
+              selectedEnvironments.every((environment) => environment.summary === null) ? (
               <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
                 {selectedEnvironments.map((environment) => (
                   <p key={environment.environmentId}>
@@ -675,6 +676,7 @@ function UsageOverview({
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
+  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const [breakdown, setBreakdown] = useState<"model" | "time">("model");
   const shownHourly = shownWindow.resolution === "hour";
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
@@ -861,6 +863,13 @@ function UsageOverview({
                 </Popover>
               )}
             </p>
+            {selectedEnvironments.map((environment) =>
+              environment.lastKnownAt === null ? null : (
+                <p key={environment.environmentId} className="text-xs text-muted-foreground">
+                  {gt`${{ environment: environment.label }} is not connected. Its usage is as of ${{ time: formatDateTimeTimestamp(environment.lastKnownAt, timestampFormat) }}.`}
+                </p>
+              ),
+            )}
           </div>
 
           {showChatGptSharing ? (
@@ -1289,6 +1298,7 @@ function UsageEnvironmentFilter({
   const m = useMessages();
   const [menuOpen, setMenuOpen] = useState(false);
   const setEnvironmentPinned = useSetEnvironmentPinned();
+  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
   const orderedEnvironments = useOrderWhileOpen(
@@ -1364,15 +1374,17 @@ function UsageEnvironmentFilter({
                     USAGE_CONTRACT_VERSION,
                   )
                 ? gt`Update required`
-                : !environment.isConnected
-                  ? gt`Connecting…`
-                  : progress.phase === "loading"
-                    ? gt`Scanning…`
-                    : progress.phase === "stale"
-                      ? gt`Refreshing…`
-                      : progress.phase === "partway"
-                        ? updatingProvidersLabel(progress.providers, providerLabel, m)
-                        : gt({ context: "environment usage status" })`Ready`;
+                : environment.lastKnownAt !== null
+                  ? gt`As of ${{ time: formatDateTimeTimestamp(environment.lastKnownAt, timestampFormat) }}`
+                  : !environment.isConnected
+                    ? gt`Connecting…`
+                    : progress.phase === "loading"
+                      ? gt`Scanning…`
+                      : progress.phase === "stale"
+                        ? gt`Refreshing…`
+                        : progress.phase === "partway"
+                          ? updatingProvidersLabel(progress.providers, providerLabel, m)
+                          : gt({ context: "environment usage status" })`Ready`;
           const showPinnedBreak = isPinnedSectionBoundary(
             orderedEnvironments,
             index,

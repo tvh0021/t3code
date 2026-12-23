@@ -18,10 +18,12 @@ import { useState } from "react";
 import type { MergedUsage } from "@t3tools/shared/usageMerge";
 import {
   selectEnvironmentUsage,
+  withLastKnownUsage,
   type EnvironmentUsageStatus,
 } from "@t3tools/client-runtime/state/usage-selection";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
+import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { serverEnvironment } from "./server";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "./session";
 
@@ -29,6 +31,13 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
   Atom.make((get): readonly EnvironmentUsageStatus[] => {
     const input = JSON.parse(windowKey) as UsageSummaryInput;
     const presentations = get(environmentPresentations.presentationsAtom);
+
+    const primaryEnvironmentId = get(primaryEnvironmentIdAtom);
+    const lastKnownAtom = (environmentId: EnvironmentId, resolution: "day" | "hour") =>
+      serverEnvironment.usageLastKnown({
+        environmentId,
+        input: { timeZone: input.timeZone, resolution },
+      });
 
     const statuses: EnvironmentUsageStatus[] = [];
     for (const [environmentId, presentation] of presentations) {
@@ -42,8 +51,14 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         },
         mSource,
       );
+      const lastKnown = isConnected
+        ? null
+        : AsyncResult.getOrElse(
+            get(lastKnownAtom(environmentId, input.resolution ?? "day")),
+            () => null,
+          );
       if (!access.canReadDiagnostics) {
-        statuses.push({
+        const status = {
           environmentId,
           label: presentation.entry.target.label,
           pinned: presentation.entry.pinned === true,
@@ -51,7 +66,8 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
           ...access,
           accessRequests: [],
           summary: null,
-        });
+        };
+        statuses.push(withLastKnownUsage(status, lastKnown, input));
         continue;
       }
       const result = get(
@@ -64,7 +80,12 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         }),
       );
       const summary = AsyncResult.getOrElse(result, () => null);
-      statuses.push({
+      // Saves a copy for when this machine is away, once the answer on screen is in.
+      if (isConnected && environmentId !== primaryEnvironmentId && !result.waiting) {
+        get.mount(lastKnownAtom(environmentId, "day"));
+        get.mount(lastKnownAtom(environmentId, "hour"));
+      }
+      const status = {
         environmentId,
         label: presentation.entry.target.label,
         pinned: presentation.entry.pinned === true,
@@ -81,7 +102,8 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         isConnected,
         error: result._tag === "Failure" ? msg("This environment could not report usage.") : null,
         summary,
-      });
+      };
+      statuses.push(withLastKnownUsage(status, lastKnown, input));
     }
     return statuses;
   }).pipe(Atom.withLabel(`web-usage:window:${windowKey}`)),

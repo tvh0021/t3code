@@ -22330,6 +22330,7 @@
     ]
   ],
   "5966626a3cd05f14": "Detalhes do uso sem preço",
+  "e0d3318a0a5b26e5": [["environment"], " não está conectado. Uso atualizado em ", ["time"], "."],
   "a9f93d88f46da966": [
     ["share"],
     " do custo · ",
@@ -22374,6 +22375,7 @@
   ],
   "6595ad358d877e28": "Filtrar ambientes",
   "05df841368f3c7ec": "Alguns ambientes não conseguiram informar o uso",
+  "37666f923f5c0a7b": ["Atualizado em ", ["time"]],
   "d66fb5526257009b": "Verificando…",
   "9e0cde6ba449c59f": "Pronto",
   "cd31d4062208981f": "Todos os provedores",

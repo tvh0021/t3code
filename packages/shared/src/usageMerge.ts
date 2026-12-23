@@ -183,7 +183,10 @@ export function sourceIdentity(
   return (fingerprint) => find(fingerprintKey(fingerprint));
 }
 
-function bucketsForSource(summary: UsageSummary, source: UsageSource): readonly UsageBucket[] {
+export function bucketsForSource(
+  summary: UsageSummary,
+  source: UsageSource,
+): readonly UsageBucket[] {
   const providerSources = summary.sources.filter(
     (entry) => entry.fingerprint.provider === source.fingerprint.provider,
   );

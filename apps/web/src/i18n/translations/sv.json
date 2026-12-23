@@ -22177,6 +22177,7 @@
     ]
   ],
   "5966626a3cd05f14": "Detaljer om användning utan pris",
+  "e0d3318a0a5b26e5": [["environment"], " är inte ansluten. Användningen är från ", ["time"], "."],
   "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],
   "537e46319d96bb6d": [["share"], " av token · ", ["cost"]],
   "68fe54fc4a6d82fb": "Bearbetade token per timme",
@@ -22205,6 +22206,7 @@
   ],
   "6595ad358d877e28": "Filtrera miljöer",
   "05df841368f3c7ec": "Vissa miljöer kunde inte rapportera användning",
+  "37666f923f5c0a7b": ["Från ", ["time"]],
   "d66fb5526257009b": "Genomsöker…",
   "9e0cde6ba449c59f": "Klar",
   "cd31d4062208981f": "Alla leverantörer",

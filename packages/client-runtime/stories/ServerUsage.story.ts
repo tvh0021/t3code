@@ -1,14 +1,30 @@
 import {
   DEFAULT_SERVER_SETTINGS,
   UsageDay,
+  UsageSummary,
+  WS_METHODS,
   type UsagePricing,
   type UsageSummaryInput,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
+import { createServerEnvironmentAtoms } from "../src/state/server.ts";
+import { createEnvironmentSessionAtoms } from "../src/state/session.ts";
+import * as EnvironmentServers from "../src/state/environmentServers.ts";
+import { withLastKnownUsage } from "../src/state/usageSelection.ts";
+import {
+  atomRegistry,
+  awaitAtomSuccess,
+  makeAtomRuntime,
+  type ClientStoryState,
+} from "../testkit/story/Runner.ts";
 import * as Story from "../testkit/story/Story.ts";
 
 const { Server } = Story;
+
+const encodeUsageSummary = Schema.encodeSync(UsageSummary);
 
 const FRESH_PRICING: UsagePricing = {
   status: "fresh",
@@ -338,6 +354,80 @@ describe("Spec: Server Usage Summary", () => {
             ]);
           },
           { awaitAdditionalRequests: 2 },
+        ),
+      );
+    },
+  );
+
+  it.effect(
+    "a machine offline since yesterday still answers today's window from its saved copy",
+    () => {
+      const host = Server.host("env-usage-last-known", {
+        label: "Sleeping Laptop",
+        httpBaseUrl: "https://usage-last-known.example.test",
+      });
+      const window = (sinceDay: string, untilDay: string) =>
+        Server.usageInput({ sinceDay: UsageDay.make(sinceDay), untilDay: UsageDay.make(untilDay) });
+      const allTime = Server.usageSummary(window("2000-01-01", "2026-08-10"), 0.01, {
+        readAt: "2026-08-10T10:00:00.000Z",
+      });
+      const bucket = allTime.buckets[0]!;
+      const answer: UsageSummary = {
+        ...allTime,
+        buckets: ["2026-07-01", "2026-08-09"].map((day) => ({
+          ...bucket,
+          day: UsageDay.make(day),
+        })),
+      };
+      const readLastKnown = Effect.fn("readLastKnown")(function* (state: ClientStoryState) {
+        const runtime = yield* makeAtomRuntime(state, EnvironmentServers.layer({}));
+        const atoms = createServerEnvironmentAtoms(runtime, {
+          initialConfigValueAtom: createEnvironmentSessionAtoms(runtime).initialConfigValueAtom,
+        });
+        const registry = yield* atomRegistry();
+        const atom = atoms.usageLastKnown({
+          environmentId: host.environmentId,
+          input: { timeZone: "UTC", resolution: "day" },
+        });
+        registry.mount(atom);
+        return yield* awaitAtomSuccess(registry, atom);
+      });
+
+      return Story.make({ name: "usage-last-known-offline", hosts: [host] })(
+        Server.connect(host),
+        Story.do("save all-time usage while connected", (state) =>
+          Effect.gen(function* () {
+            state
+              .host(host)
+              .setRpcHandler(WS_METHODS.serverGetUsageSummary, ({ socket, request }) =>
+                Effect.sync(() => socket.sendExitSuccess(request.id, encodeUsageSummary(answer))),
+              );
+            expect((yield* readLastKnown(state)).buckets).toHaveLength(2);
+          }),
+        ),
+        Story.Network.setStatus("offline"),
+        Story.Client.restart(),
+        Story.do("read a later window while offline", (state) =>
+          Effect.gen(function* () {
+            const saved = yield* readLastKnown(state);
+            const status = withLastKnownUsage(
+              {
+                environmentId: host.environmentId,
+                label: "Sleeping Laptop",
+                pinned: false,
+                isPending: false,
+                canReadDiagnostics: false,
+                accessRequests: [],
+                isConnected: false,
+                error: "This environment is not connected.",
+                summary: null,
+              },
+              saved,
+              window("2026-08-05", "2026-08-11"),
+            );
+            expect(status).toMatchObject({ error: null, lastKnownAt: "2026-08-10T10:00:00.000Z" });
+            expect(status.summary?.buckets.map(({ day }) => day)).toEqual(["2026-08-09"]);
+          }),
         ),
       );
     },

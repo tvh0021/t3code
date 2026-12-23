@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { EnvironmentPresentation } from "../connection/presentation.ts";
 import { refreshUsage, refreshUsageLimits } from "./usage.ts";
+import { withLastKnownUsage } from "./usageSelection.ts";
 
 const input = {
   sinceDay: UsageDay.make("2026-09-05"),
@@ -156,4 +157,74 @@ describe("limits refresh cooldown", () => {
     expect(newCheck).toHaveBeenCalledTimes(1);
     expect(otherManual).not.toHaveBeenCalled();
   });
+});
+
+it("moves a disconnected machine's saved hours onto the hours of the window on screen", () => {
+  const source = {
+    fingerprint: {
+      hostId: "laptop",
+      provider: "claude" as const,
+      resolvedHomePath: "/home/.claude/projects",
+      volumeId: "1:1",
+    },
+    status: "ok" as const,
+    scannedFiles: 1,
+    skippedFiles: 0,
+    malformedRecords: 0,
+    distinctSessions: 5,
+    message: null,
+  };
+  const bucket = (hourStart: string) => ({
+    day: input.sinceDay,
+    hourStart,
+    provider: "claude" as const,
+    model: "claude-opus-5-6",
+    sourcePath: source.fingerprint.resolvedHomePath,
+    totals: {
+      uncachedInputTokens: 1,
+      cachedInputTokens: 0,
+      cacheCreationTokens: 0,
+      outputTokens: 1,
+      reasoningTokens: 0,
+    },
+    costUsd: 1,
+    cacheSavingsUsd: 0,
+    costSource: "modelPriced" as const,
+    records: 1,
+    unpricedRecords: 0,
+    sessions: 1,
+  });
+  const status = withLastKnownUsage(
+    {
+      environmentId: EnvironmentId.make("laptop"),
+      label: "Laptop",
+      pinned: false,
+      isPending: false,
+      canReadDiagnostics: false,
+      accessRequests: [],
+      isConnected: false,
+      error: "This environment is not connected.",
+      summary: null,
+    },
+    {
+      ...summary,
+      buckets: [
+        bucket("2026-09-05T00:40:00.000Z"),
+        bucket("2026-09-05T01:40:00.000Z"),
+        bucket("2026-09-05T08:40:00.000Z"),
+      ],
+      sources: [source],
+    },
+    {
+      ...input,
+      resolution: "hour",
+      sinceTime: "2026-09-05T02:15:00.000Z",
+      untilTime: "2026-09-06T02:15:00.000Z",
+    },
+  );
+  expect(status.summary?.buckets.map(({ hourStart }) => hourStart)).toEqual([
+    "2026-09-05T02:15:00.000Z",
+    "2026-09-05T08:15:00.000Z",
+  ]);
+  expect(status.summary?.sources[0]?.distinctSessions).toBe(2);
 });

@@ -22421,6 +22421,12 @@
     ]
   ],
   "5966626a3cd05f14": "Détails de l’utilisation sans prix",
+  "e0d3318a0a5b26e5": [
+    ["environment"],
+    " n’est pas connecté. Utilisation relevée le ",
+    ["time"],
+    "."
+  ],
   "a9f93d88f46da966": [
     ["share"],
     " du coût · ",
@@ -22465,6 +22471,7 @@
   ],
   "6595ad358d877e28": "Filtrer les environnements",
   "05df841368f3c7ec": "Certains environnements n’ont pas pu signaler leur utilisation",
+  "37666f923f5c0a7b": ["Relevé : ", ["time"]],
   "d66fb5526257009b": "Analyse…",
   "9e0cde6ba449c59f": "Prêt",
   "cd31d4062208981f": "Tous les fournisseurs",

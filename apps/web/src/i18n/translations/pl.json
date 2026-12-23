@@ -23976,6 +23976,7 @@
     ]
   ],
   "5966626a3cd05f14": "Szczegóły użycia bez ceny",
+  "e0d3318a0a5b26e5": [["environment"], ": brak połączenia. Stan użycia: ", ["time"], "."],
   "a9f93d88f46da966": [
     ["share"],
     " kosztu · ",
@@ -24024,6 +24025,7 @@
   ],
   "6595ad358d877e28": "Filtruj środowiska",
   "05df841368f3c7ec": "Niektóre środowiska nie mogły raportować użycia",
+  "37666f923f5c0a7b": ["Stan: ", ["time"]],
   "d66fb5526257009b": "Skanowanie…",
   "9e0cde6ba449c59f": "Gotowe",
   "cd31d4062208981f": "Wszyscy dostawcy",

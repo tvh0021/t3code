@@ -5,9 +5,16 @@ import {
   type UsageBucket,
   type UsageProviderKind,
   type UsageSummary,
+  type UsageSummaryInput,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { withoutUsageProviders } from "./usage.ts";
-import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "@t3tools/shared/usageMerge";
+import {
+  bucketsForSource,
+  mergeUsage,
+  type EnvironmentUsage,
+  type MergedUsage,
+} from "@t3tools/shared/usageMerge";
 
 /** One environment's answer for a usage window, as a usage page lists it. */
 export interface EnvironmentUsageStatus {
@@ -21,6 +28,57 @@ export interface EnvironmentUsageStatus {
   readonly isConnected: boolean;
   readonly error: string | null;
   readonly summary: UsageSummary | null;
+  /** When a disconnected environment's saved `summary` was read; null for a live answer. */
+  readonly lastKnownAt: string | null;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/** Narrows an all-time or past-24-hours answer read earlier to the window a page shows now. */
+function cutUsageSummary(summary: UsageSummary, input: UsageSummaryInput): UsageSummary {
+  const { sinceDay, untilDay } = input;
+  let buckets: readonly UsageBucket[];
+  if (input.resolution === "hour") {
+    const since = Date.parse(input.sinceTime ?? "");
+    const until = Date.parse(input.untilTime ?? "");
+    // Servers count hours from the window's own start, so saved hours move onto this window's.
+    // An hour that straddles the start counts whole, since its records carry no finer times.
+    buckets = summary.buckets.flatMap((bucket) => {
+      const start = Date.parse(bucket.hourStart ?? "");
+      if (!(start + HOUR_MS > since && start < until)) return [];
+      const slot = since + Math.max(0, Math.floor((start - since) / HOUR_MS)) * HOUR_MS;
+      return [{ ...bucket, hourStart: DateTime.formatIso(DateTime.makeUnsafe(slot)) }];
+    });
+  } else {
+    buckets = summary.buckets.filter(({ day }) => day >= sinceDay && day <= untilDay);
+  }
+  const cut = { ...summary, sinceDay, untilDay, buckets };
+  return {
+    ...cut,
+    // Buckets carry no session ids, so a session spanning days or models counts more than once here.
+    sources: summary.sources.map((source) => ({
+      ...source,
+      distinctSessions: Math.min(
+        source.distinctSessions,
+        bucketsForSource(cut, source).reduce((sum, bucket) => sum + bucket.sessions, 0),
+      ),
+    })),
+  };
+}
+
+/** Lists a disconnected environment with the newest usage it reported before it went away. */
+export function withLastKnownUsage(
+  status: Omit<EnvironmentUsageStatus, "lastKnownAt">,
+  lastKnown: UsageSummary | null,
+  input: UsageSummaryInput,
+): EnvironmentUsageStatus {
+  if (status.isConnected) return { ...status, lastKnownAt: null };
+  const summary =
+    lastKnown !== null && (status.summary === null || lastKnown.readAt > status.summary.readAt)
+      ? cutUsageSummary(lastKnown, input)
+      : status.summary;
+  if (summary === null) return { ...status, lastKnownAt: null };
+  return { ...status, isPending: false, error: null, summary, lastKnownAt: summary.readAt };
 }
 
 /** Adds up the environments that answered; `keepBucket` narrows each answer first. */
