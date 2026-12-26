@@ -1,9 +1,9 @@
+import type { CodexSettings } from "@t3tools/contracts/settings";
 import {
   codexCreditsToUsd,
-  type CodexSettings,
   type UsageProviderKind,
   type UsageTokenTotals,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import { ServerConfig } from "../../config.ts";
 import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import * as Effect from "effect/Effect";
