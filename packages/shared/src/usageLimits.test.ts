@@ -365,6 +365,63 @@ describe("pools", () => {
       { ...weekly, usedPercent: 0 },
     ];
     expect(collectLimitAccounts(machines(agy(untouched), agy(untouched)))).toHaveLength(2);
+
+    const identified = (
+      email: string,
+      windows: NonNullable<ServerProvider["usageLimits"]>["windows"],
+    ) => ({
+      ...agy(windows),
+      auth: { status: "authenticated" as const, email },
+    });
+    const rollingUnused = [
+      ...used,
+      {
+        id: "3p-5h",
+        kind: "session" as const,
+        label: "Claude and GPT session",
+        usedPercent: 0,
+        windowDurationMins: 300,
+        resetsAt: "2026-09-03T16:56:00.000Z",
+      },
+    ];
+    const anonymousRolling = [
+      { ...window, usedPercent: 3, resetsAt: "2026-09-03T14:00:20.000Z" },
+      { ...weekly, usedPercent: 18 },
+      {
+        id: "3p-5h",
+        kind: "session" as const,
+        label: "Claude and GPT session",
+        usedPercent: 0,
+        windowDurationMins: 300,
+        resetsAt: "2026-09-03T17:00:00.000Z",
+      },
+    ];
+    for (const order of [
+      [
+        identified("mac@example.com", rollingUnused),
+        agy(anonymousRolling),
+        identified("rpi@example.com", otherAccount.usageLimits!.windows),
+      ],
+      [
+        agy(anonymousRolling),
+        identified("mac@example.com", rollingUnused),
+        identified("rpi@example.com", otherAccount.usageLimits!.windows),
+      ],
+    ]) {
+      const mixed = collectLimitAccounts(machines(...order));
+      expect(mixed).toHaveLength(2);
+      const mac = mixed.find((account) => account.email === "mac@example.com");
+      expect(mac?.environments).toHaveLength(2);
+    }
+
+    const ambiguous = collectLimitAccounts(
+      machines(
+        identified("first@example.com", used),
+        identified("second@example.com", sameAccount.usageLimits!.windows),
+        agy(used),
+      ),
+    );
+    expect(ambiguous).toHaveLength(3);
   });
 
   it("merges OpenCode Go limits from machines with the same API key", () => {

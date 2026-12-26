@@ -265,10 +265,11 @@ billing period by calendar months and rereads spend once.
 - 0.19.1: upstream removed the Antigravity Keychain fallback
   (`e701838484`), so Keychain-only Macs need to sign in again. Keep the
   anonymous Antigravity Mac merge in `collectLimitAccounts`
-  (`packages/shared/src/usageLimits.ts` — merging native rows without an
-  identity when every used window resets within a minute of the other's, while
-  ignoring rolling unused windows) for one more release until every paired Mac
-  runs this build and `agy >= 1.5.30`, then drop it.
+  (`packages/shared/src/usageLimits.ts` — matching identity-less Antigravity
+  native rows against identified rows first, then other anonymous rows, when
+  every used window resets within a minute of the other's while ignoring rolling
+  unused windows) for one more release until every paired Mac runs this build
+  and `agy >= 1.5.30`, then drop it.
 - 0.18.2 (AG-QUOTA-003): on macOS, `agy 1.5.x` authenticates through the login
   Keychain even under `SSH_CONNECTION`, leaving `antigravity-acp/antigravity-oauth-token`
   absent while `usage-home` hid `$HOME/Library/Keychains`. Fork 0.18.2 probed

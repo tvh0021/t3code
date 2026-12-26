@@ -381,10 +381,9 @@ function hubIdentity(environmentId: EnvironmentId, source: UsageLimitSourceSnaps
   return endpoint && !local ? endpoint : `${environmentId}:${source.id}`;
 }
 
-// Personal fork: macOS Antigravity keeps its sign-in in the Keychain, so it reports no email and
-// each machine became its own account. A used window's reset time is fixed to the second, so rows
-// without an identity whose used windows all reset together are one account. Unused windows roll
-// with every read and do not count, so two untouched accounts stay apart.
+// Personal fork: older macOS Antigravity builds read the Keychain and report no email.
+// Match identity-less Antigravity rows against identified rows first, then other anonymous rows,
+// using used-window reset times within 60s (ignoring rolling unused windows).
 const SAME_RESET_TOLERANCE_MS = 60_000;
 
 function usedWindowResets(limits: ServerProviderUsageLimits): Map<string, number> {
@@ -396,23 +395,47 @@ function usedWindowResets(limits: ServerProviderUsageLimits): Map<string, number
   return resets;
 }
 
+function matchableResets(provider: ServerProvider): Map<string, number> | null {
+  if (provider.driver !== "antigravity" || !provider.usageLimits) return null;
+  const resets = usedWindowResets(provider.usageLimits);
+  return resets.size === 0 ? null : resets;
+}
+
 function anonymousAccountMatcher() {
-  const seen: Array<{ key: string; driver: string; resets: Map<string, number> }> = [];
-  return (key: string, provider: ServerProvider): string => {
-    const resets = usedWindowResets(provider.usageLimits!);
-    if (resets.size === 0) return key;
-    const match = seen.find(
-      (candidate) =>
-        candidate.driver === provider.driver &&
-        candidate.resets.size === resets.size &&
-        [...resets].every(([id, at]) => {
-          const other = candidate.resets.get(id);
-          return other !== undefined && Math.abs(other - at) <= SAME_RESET_TOLERANCE_MS;
-        }),
+  const identified: Array<{ key: string; resets: Map<string, number> }> = [];
+  const anonymous: Array<{ key: string; resets: Map<string, number> }> = [];
+  const matchingKeys = (
+    candidates: ReadonlyArray<{ key: string; resets: Map<string, number> }>,
+    resets: Map<string, number>,
+  ) =>
+    new Set(
+      candidates
+        .filter(
+          (candidate) =>
+            candidate.resets.size === resets.size &&
+            [...resets].every(([id, at]) => {
+              const other = candidate.resets.get(id);
+              return other !== undefined && Math.abs(other - at) <= SAME_RESET_TOLERANCE_MS;
+            }),
+        )
+        .map((candidate) => candidate.key),
     );
-    if (match) return match.key;
-    seen.push({ key, driver: provider.driver, resets });
-    return key;
+  return {
+    register(key: string, provider: ServerProvider): void {
+      const resets = matchableResets(provider);
+      if (resets) identified.push({ key, resets });
+    },
+    match(key: string, provider: ServerProvider): string {
+      const resets = matchableResets(provider);
+      if (!resets) return key;
+      const identifiedMatches = matchingKeys(identified, resets);
+      if (identifiedMatches.size === 1) return [...identifiedMatches][0]!;
+      if (identifiedMatches.size > 1) return key;
+      const anonymousMatches = matchingKeys(anonymous, resets);
+      if (anonymousMatches.size === 1) return [...anonymousMatches][0]!;
+      if (anonymousMatches.size === 0) anonymous.push({ key, resets });
+      return key;
+    },
   };
 }
 
@@ -545,28 +568,50 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
   };
   const resolveKey = limitAccountKeyResolver(presentations);
   const matchAnonymous = anonymousAccountMatcher();
+  const nativeEntries: Array<{
+    readonly environmentId: EnvironmentId;
+    readonly label: string;
+    readonly provider: ServerProvider;
+    readonly identified: boolean;
+    readonly rowKey: string;
+  }> = [];
   for (const [environmentId, presentation] of presentations) {
     const label = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       if (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null) continue;
-      const rowKey = nativeRowKey(resolveKey, environmentId, provider);
-      merge(
-        resolveKey(nativeReport(provider)) === null ? matchAnonymous(rowKey, provider) : rowKey,
-        {
-          key: `${environmentId}:${provider.instanceId}`,
-          driver: provider.driver,
-          displayName: provider.displayName?.trim() || null,
-          namedBy: { environmentId, instanceId: provider.instanceId },
-          email: provider.auth.email,
-          plan: provider.auth.label,
-          accentColor: provider.accentColor,
-          environments: [{ environmentId, label }],
-          sourceLabel: null,
-          redeem: { environmentId, input: { instanceId: provider.instanceId } },
-          limits: provider.usageLimits,
-        },
-      );
+      nativeEntries.push({
+        environmentId,
+        label,
+        provider,
+        identified: resolveKey(nativeReport(provider)) !== null,
+        rowKey: nativeRowKey(resolveKey, environmentId, provider),
+      });
     }
+  }
+  const toLimitAccount = (entry: (typeof nativeEntries)[number]): LimitAccount => ({
+    key: `${entry.environmentId}:${entry.provider.instanceId}`,
+    driver: entry.provider.driver,
+    displayName: entry.provider.displayName?.trim() || null,
+    namedBy: { environmentId: entry.environmentId, instanceId: entry.provider.instanceId },
+    email: entry.provider.auth.email,
+    plan: entry.provider.auth.label,
+    accentColor: entry.provider.accentColor,
+    environments: [{ environmentId: entry.environmentId, label: entry.label }],
+    sourceLabel: null,
+    redeem: {
+      environmentId: entry.environmentId,
+      input: { instanceId: entry.provider.instanceId },
+    },
+    limits: entry.provider.usageLimits!,
+  });
+  for (const entry of nativeEntries) {
+    if (!entry.identified) continue;
+    matchAnonymous.register(entry.rowKey, entry.provider);
+    merge(entry.rowKey, toLimitAccount(entry));
+  }
+  for (const entry of nativeEntries) {
+    if (entry.identified) continue;
+    merge(matchAnonymous.match(entry.rowKey, entry.provider), toLimitAccount(entry));
   }
   const labelEnvironment = presentations.size > 1;
   for (const [environmentId, presentation] of presentations) {
