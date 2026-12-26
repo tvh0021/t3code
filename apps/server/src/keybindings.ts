@@ -162,6 +162,12 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     add: defaultKeybinding("usage.period.quarter", "mod+alt+4"),
     replaceWith: defaultKeybinding("usage.period.quarter", "mod+shift+4"),
   },
+  {
+    id: "usage.period.all:mod+alt+5",
+    match: { key: "mod+shift+5", command: "usage.period.all", when: "usagePageOpen" },
+    add: defaultKeybinding("usage.period.all", "mod+alt+5"),
+    replaceWith: defaultKeybinding("usage.period.all", "mod+shift+5"),
+  },
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
