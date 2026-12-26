@@ -6,6 +6,14 @@ User-visible changes per release, newest first. Current behavior is in
 
 ---
 
+### 0.20.0 (2026-12-26)
+
+- Upstream sync: merged upstream 1cb8aa630f (v0.1.19-nightly.20261226.6820)
+- New feature: keep counting disconnected remote machines in Usage using their last known all-time and 24-hour snapshots (web and desktop)
+- Issue: macOS Tailscale Serve checks launched the Tailscale app and disrupted VPN reloads → Fix: read macOS Tailscale status, Serve routes, and prefs from LocalAPI without launching the app
+- Issue: anonymous macOS Antigravity rows did not merge into an identified account on the same Google account → Fix: match identity-less Antigravity rows against identified accounts first, then other anonymous rows
+- Issue: saved macOS `keybindings.json` configs kept `⇧⌘5` for Usage All time → Fix: migrate saved `usage.period.all` bindings to `⌥⌘5` on macOS
+
 ### 0.19.1 (2026-12-19)
 
 - Upstream sync: merged upstream 7d83e0cad9 (v0.1.17-nightly.20261219.6451)

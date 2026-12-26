@@ -371,14 +371,6 @@ export function workEntryRowLabel(
     : workEntryActionLabel(entry, expanded, resolve);
 }
 
-/** The command, path, or tool name behind a row whose primary text is the agent's intent. */
-export function workEntryIntentDetail(
-  entry: WorkLogPresentationEntry,
-  resolve: M = mSource,
-): string | null {
-  return workEntryIntent(entry) === undefined ? null : workEntryActionLabel(entry, false, resolve);
-}
-
 function workEntryActionLabel(
   entry: WorkLogPresentationEntry,
   expanded: boolean,

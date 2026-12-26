@@ -123,12 +123,14 @@ reported, labelled with that time.
 
 **Decisions.**
 
-- After 0.19.1: `usageLastKnown` (`packages/client-runtime/src/state/server.ts`)
+- 0.20.0: `usageLastKnown` (`packages/client-runtime/src/state/server.ts`)
   saves all-time and past-24-hours usage per remote machine under a key without
   dates, because upstream's `usageSummary` copies are keyed by exact window and
   miss the next day. `withLastKnownUsage` cuts the copy to the window on screen.
   Session counts for a cut copy are an upper bound (buckets carry no session
-  ids). Mobile is not wired up.
+  ids). Mobile is not wired up. Added a `usage.period.all:mod+alt+5` keybinding
+  migration in `apps/server/src/keybindings.ts` so saved macOS configs migrate
+  All time from `mod+shift+5` alongside upstream's `3`/`4` migrations.
 - 0.19.1: adopted upstream `usageScanCache.ts` v21 with a fork-v19
   migration reader (`Claude < 20` so fork-v19 Claude entries re-parse once for
   thinking tokens, `Grok < 21 || !grokTurnFallback`, `Codex < 18` with recorded
@@ -388,7 +390,7 @@ inherited value stays.
 - 0.16.0: upstream replaced the managed 1.4.5 bundle pin with the managed
   `agy` CLI at 1.5.1 or newer in `antigravityCliRelease.ts`, so the fork
   dropped `antigravityRelease.test.ts`.
-- 2026-12-26 sync (provisional): dropped `extractBackgroundTaskId`,
+- 0.20.0: dropped `extractBackgroundTaskId`,
   `extractBackgroundToolMutation`, and `parseAntigravityTaskNotification` after
   upstream #62970 removed those hooks from `AcpAdapterFlavor` as dead code.
 - 0.15.0: the canonical profile path under `providers/antigravity/<sha256>`
@@ -447,7 +449,7 @@ shows Zed's reason, and running out of credits shows as a usage limit.
 
 **Decisions.**
 
-- 2026-12-26 sync (provisional): switched `ZedAdapterV2` from deleted
+- 0.20.0: switched `ZedAdapterV2` from deleted
   `supportsCompaction: true` to `compactViaAdvertisedCommand: true`, and
   re-mounted `ZedDashboardSection` in `ProviderSettingsPanel`'s redesigned
   `account` slot.
@@ -588,7 +590,7 @@ need a password are skipped (`apps/desktop/src/electron/MacKeychain.ts`).
   for Documents access again. A stable signing identity keeps the grants.
 - 0.1.4: launch no longer shows Keychain dialogs for old or locked credentials.
   Encryption stays on; explicit cookie imports can still ask.
-- Unreleased: on macOS, `packages/tailscale` reads status, Serve routes, and
+- 0.20.0: on macOS, `packages/tailscale` reads status, Serve routes, and
   prefs from the Tailscale app's LocalAPI, not the `tailscale` CLI. The CLI is
   the app itself. On 2026-12-22 the 30-second Serve check launched it while
   macOS was reloading VPN settings; the VPN profile was replaced and Tailscale
@@ -619,12 +621,12 @@ back on. LAN, Tailscale, and linked environments over those routes still work.
 
 **Decisions.**
 
-- 2026-12-26 sync: `AnalyticsService.layer` now implements `status` (locked
+- 0.20.0: `AnalyticsService.layer` now implements `status` (locked
   `"off"` via `managed_policy`), empty `statusChanges`, no-op `recordError` and
   `watchOwners`, and `setTier` failing with `TelemetryLockedError` so
-  `HealthTelemetry.layer` and startup build cleanly. `agentFeedback.mode`
-  provisionally stays `"off"` by default in `packages/contracts/src/settings.ts`
-  while the privacy stub blocks sending.
+  `HealthTelemetry.layer` and startup build cleanly. `agentFeedback.mode` stays
+  `"off"` by default in `packages/contracts/src/settings.ts` while the privacy
+  stub blocks sending.
 - 0.17.0: each seam is a fork helper or layer swap that wraps upstream
   code, not a deletion. Weekly merges keep applying upstream changes to the
   wrapped code, so conflicts stay small.
@@ -643,10 +645,10 @@ back on. LAN, Tailscale, and linked environments over those routes still work.
 
 **Decisions.**
 
-- 2026-12-26 sync: `usageScanCache.ts` adopted v23 with `piCacheWrite1h` legacy
+- 0.20.0: `usageScanCache.ts` adopted v23 with `piCacheWrite1h` legacy
   invalidation and `sessionId` passed to `decodeRecords` for both `records` and
   `tailRecords`; `packages/provider-copilot/src/server/adapter.ts` passes
-  `{ subagent: mcp?.subagent === true }` to `t3OrchestrationSystemPrompt`.
+  `isDelegatedSubagentTurn(turnInput)` to `t3OrchestrationSystemPrompt`.
 - 0.16.3: `AgentSessionScanner`
   adopted upstream's startup-only symlink resolution, replacing the fork's
   per-operation managed-root resolution from 0.8.0.
