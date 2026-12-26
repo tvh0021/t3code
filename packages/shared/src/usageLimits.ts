@@ -5,6 +5,7 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   UsageLimitsReport,
   ProviderConsumeResetCreditInput,
+  ServerProviderCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
   UsageLimitSourceAccount,

@@ -1,7 +1,8 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- unit test mocks native/browser bridges to verify HTML system-browser routing
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("~/previewStateStore", () => ({
@@ -16,6 +17,7 @@ vi.mock("./browserDefaults", () => ({
 }));
 vi.mock("~/rightPanelStore", () => ({
   rightPanelHostRef: (threadRef: ScopedThreadRef) => threadRef,
+  startPanelOpen: vi.fn(),
   useRightPanelStore: { getState: vi.fn() },
 }));
 

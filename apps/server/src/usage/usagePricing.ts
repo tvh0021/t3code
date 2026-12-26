@@ -656,11 +656,14 @@ function scaleRelativeRates(
       tier.outputCostPerToken,
       tableBase.outputCostPerToken,
     ),
-    cacheReadCostPerToken: scaleField(
-      official.cacheReadCostPerToken,
-      tier.cacheReadCostPerToken,
-      tableBase.cacheReadCostPerToken,
-    ),
+    cacheReadCostPerToken:
+      official.cacheReadCostPerToken === null
+        ? null
+        : scaleField(
+            official.cacheReadCostPerToken,
+            tier.cacheReadCostPerToken ?? 0,
+            tableBase.cacheReadCostPerToken ?? 0,
+          ),
     cacheCreationCostPerToken: scaleField(
       official.cacheCreationCostPerToken,
       tier.cacheCreationCostPerToken,
@@ -857,7 +860,7 @@ export function priceUsage(
   table: RateTable,
   record: PricedRecord,
   overrides?: RateTable,
-): PricedUsage {
+): Omit<PricedUsageWithSavings, "cacheSavingsUsd"> {
   const { cacheSavingsUsd: _savings, ...priced } = priceUsageWithCacheSavings(
     table,
     record,

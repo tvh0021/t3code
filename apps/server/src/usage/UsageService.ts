@@ -1108,10 +1108,13 @@ export const make = Effect.gen(function* () {
       for (const [path, entry] of decoded) setFileCache(path, entry);
       if (current && !cacheDirty) persistedFileCacheVersion = fileCacheVersion;
       scanCacheLoaded = true;
-      const saved = (document as { readonly files?: unknown }).files;
+      const savedDocFiles =
+        document !== null && typeof document === "object"
+          ? (document as { readonly files?: unknown }).files
+          : null;
       const savedFiles =
-        typeof saved === "object" && saved !== null
-          ? (saved as Readonly<Record<string, { readonly s?: unknown }>>)
+        typeof savedDocFiles === "object" && savedDocFiles !== null
+          ? (savedDocFiles as Readonly<Record<string, { readonly s?: unknown }>>)
           : null;
       const downgraded =
         savedFiles !== null &&

@@ -1,12 +1,9 @@
-import {
-  type ModelSelection,
-  ProviderApprovalOption,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ZedSettings,
-  type OrchestrationV2ProviderCapabilities,
-  type ProviderSetupError,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
+import type { ProviderSetupError } from "@t3tools/contracts/providerSetup";
+import { ZedSettings } from "@t3tools/contracts/forkProviderSettings";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveSelfInvocation, type SelfInvocation } from "@t3tools/shared/nodeRuntime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -171,7 +168,7 @@ function makeZedAcpAdapterFlavor(
     runtimeHarness: "Zed",
     capabilities: ZedProviderCapabilitiesV2,
     makeRuntime,
-    supportsCompaction: true,
+    compactViaAdvertisedCommand: true,
     ...(options.onSessionEvent === undefined ? {} : { onSessionEvent: options.onSessionEvent }),
     applyModelSelection: ({ runtime, modelSelection }) =>
       applyZedModelSelection(runtime, modelSelection),

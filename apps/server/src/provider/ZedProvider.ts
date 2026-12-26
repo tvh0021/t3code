@@ -1,10 +1,7 @@
-import {
-  type ModelCapabilities,
-  type ServerProviderModel,
-  type ServerProviderSlashCommand,
-  type ServerProviderUsageLimits,
-  type ZedSettings,
-} from "@t3tools/contracts";
+import type { ModelCapabilities } from "@t3tools/contracts/model";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProviderModel, ServerProviderSlashCommand } from "@t3tools/contracts/server";
+import type { ZedSettings } from "@t3tools/contracts/forkProviderSettings";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

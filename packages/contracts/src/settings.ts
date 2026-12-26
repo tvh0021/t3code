@@ -1591,9 +1591,7 @@ export const ServerSettings = Schema.Struct({
   ),
   // Personal fork: keep agent feedback off by default; the privacy stub blocks sending anyway.
   agentFeedback: Schema.Struct({
-    mode: AgentFeedbackMode.pipe(
-      Schema.withDecodingDefaultKey(Effect.succeed("off" as const)),
-    ),
+    mode: AgentFeedbackMode.pipe(Schema.withDecodingDefaultKey(Effect.succeed("off" as const))),
   }).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   /** This host's telemetry choice. Set it through `server.setTelemetryTier`, which checks locks. */
   telemetryTier: SavedTelemetryTier,
@@ -2129,8 +2127,8 @@ export const providerInstanceConfigEnabledFlag = (config: unknown): boolean | un
 
 // Must match each driver's enabled decoding default.
 const DEFAULT_DISABLED_PROVIDER_DRIVERS: ReadonlySet<ProviderDriverKind> = new Set(
-  ["cursor", "githubCopilot", "fx", "kiro", "muse", "pi", "opencode", "antigravity", "zed"].map((driver) =>
-    ProviderDriverKind.make(driver),
+  ["cursor", "githubCopilot", "fx", "kiro", "muse", "pi", "opencode", "antigravity", "zed"].map(
+    (driver) => ProviderDriverKind.make(driver),
   ),
 );
 

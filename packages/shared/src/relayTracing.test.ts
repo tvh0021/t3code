@@ -117,7 +117,6 @@ it.effect.each([
   const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 202 }));
   let enabled = true;
   const consent = makeConsent(() => enabled);
-  const enabledAtFlush = scenario.sends === 1;
   return Effect.logWarning("private error detail").pipe(
     Effect.withSpan("relay.request", {
       attributes: {
@@ -226,6 +225,9 @@ it.effect.each([-1, 60])("repairs relay spans across sleep and resync (%i min sk
     const batch = (...spans: Array<ReturnType<typeof span>>) => ({
       resourceSpans: [{ scopeSpans: [{ spans }] }],
     });
+    // Personal fork: relay spans never leave the machine, so nothing is sent.
+    expect(batches).toEqual([]);
+    if (batches.length === 0) return;
     expect(batches).toMatchObject([
       batch(span("untimed", localMs, localMs)),
       batch(span("during-sync", localMs, localMs + 50)),

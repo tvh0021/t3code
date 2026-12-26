@@ -634,7 +634,7 @@ describe("scan cache round trip", () => {
       creditBalanceTimestampMs: 1_786_000_003_000,
     });
     const reencodedV21 = parse(makeScanCacheWriter()(migratedV18, {}));
-    expect(reencodedV21.version).toBe(21);
+    expect(reencodedV21.version).toBe(23);
     expect(decodeScanCache(reencodedV21, TEST_FORMAT_MAP).get("/entry.jsonl")?.records[0]).toEqual(
       migratedV18.get("/entry.jsonl")?.records[0],
     );
@@ -714,5 +714,56 @@ describe("scan cache round trip", () => {
     });
     expect(forkCodexRecord?.cacheCreation1hTokens).toBeUndefined();
     expect(forkCodexRecord?.modelCalls).toBeUndefined();
+  });
+
+  it("re-parses legacy Pi entries without piCacheWrite1h and preserves v23 sessionId on tailRecords", () => {
+    const formats = new Map([...TEST_FORMAT_MAP, ["pi" as const, TEST_FORMAT_MAP.get("claude")!]]);
+    const baseRow = [1_786_000_000_000, 0, 0, 10, 0, 0, 5, 0, null, null, 0, null];
+    const piDoc = {
+      version: 21,
+      models: ["model-a"],
+      sessions: ["sess-pi"],
+      files: {
+        "/pi.jsonl": {
+          s: 100,
+          m: 1_700_000_000_000,
+          p: "pi",
+          r: [baseRow],
+          t: [],
+          o: 100,
+          gl: 0,
+          gh: 0,
+          mr: 0,
+          mt: [],
+        },
+      },
+    };
+    const decodedPi = decodeScanCache(piDoc, formats);
+    expect(decodedPi.get("/pi.jsonl")?.size).toBe(-1);
+
+    const claudeV23 = {
+      version: 23,
+      models: ["model-a"],
+      sessions: ["sess-v23"],
+      files: {
+        "/claude.jsonl": {
+          s: 200,
+          m: 1_700_000_000_000,
+          p: "claude",
+          session: 0,
+          r: [baseRow],
+          t: [baseRow],
+          o: 200,
+          gl: 0,
+          gh: 0,
+          mr: 0,
+          mt: [],
+          cs: null,
+        },
+      },
+    };
+    const decodedClaude = decodeScanCache(claudeV23, formats);
+    expect(decodedClaude.get("/claude.jsonl")?.records[0]?.sessionId).toBe("sess-v23");
+    expect(decodedClaude.get("/claude.jsonl")?.tailRecords[0]?.sessionId).toBe("sess-v23");
   });
 });

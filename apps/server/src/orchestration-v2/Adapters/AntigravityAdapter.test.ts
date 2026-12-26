@@ -4045,45 +4045,6 @@ describe("AntigravityAdapter forwarded child tool calls", () => {
 });
 
 describe("AntigravityAdapter fork background tasks and intent", () => {
-  const flavor = makeAntigravityAcpAdapterFlavor({
-    instanceId: ProviderInstanceId.make("antigravity-fork-test"),
-    random: undefined as never,
-    fileSystem: undefined as never,
-    path: undefined as never,
-    host: undefined as never,
-    selfInvocation: undefined as never,
-    makeRuntime: () => Effect.die("unused"),
-    withProcess: (_stop, task) => task,
-    defaultModel: Effect.undefined,
-    profileDirectory: "/tmp/t3-agy-flavor-test",
-  });
-
-  it("extracts background task id from tool calls", () => {
-    const taskId = flavor.extractBackgroundTaskId?.({
-      toolCallId: "tool-1",
-      title: "Run command",
-      detail: "Running session-123/task-42 in background",
-      data: {},
-    });
-    assert.equal(taskId, "session-123/task-42");
-  });
-
-  it("extracts background task completion notifications", () => {
-    const text = `<task_notification>
-Task session-123/task-42 completed with status: SUCCESS.
-Task output:
-Done building artifact.
-</task_notification>`;
-    const mutations = flavor.extractBackgroundToolMutation?.(text);
-    assert.deepEqual(mutations, [
-      {
-        taskId: "session-123/task-42",
-        status: "completed",
-        appendOutput: "Done building artifact.\n",
-      },
-    ]);
-  });
-
   it.effect("projects tool call intent from _meta.prompt and toolAction updates", () =>
     Effect.gen(function* () {
       const agy = yield* openAgyHarness({

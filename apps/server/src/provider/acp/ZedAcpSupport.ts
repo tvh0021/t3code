@@ -1,7 +1,8 @@
 // oxlint-disable effecttsgo/node-builtin-import -- session updates are deduplicated synchronously.
 import * as NodeCrypto from "node:crypto";
 
-import type { ModelSelection, ZedSettings } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ZedSettings } from "@t3tools/contracts/forkProviderSettings";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

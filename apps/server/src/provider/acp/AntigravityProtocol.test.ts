@@ -19,7 +19,6 @@ import {
   makeAntigravityUserInputResponse,
   normalizeAntigravitySessionUpdate,
   normalizeAntigravityToolCall,
-  parseAntigravityTaskNotification,
   sanitizeAntigravityToolPayload,
   makeAntigravityReadRepair,
 } from "./AntigravityProtocol.ts";
@@ -34,57 +33,6 @@ import { acpChangedPathsOfToolCall } from "@t3tools/provider-acp/server/clientPo
 import { MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH, toolOutputImages } from "@t3tools/shared/toolOutput";
 
 const isSessionNotification = Schema.is(AcpWireSchema.SessionNotification);
-
-describe("native Antigravity task notifications", () => {
-  const notification = (status: string, output = "Build finished.", sessionId = "session-1") =>
-    `<task_notification>\nTask ${sessionId}/task-113 completed with status: ${status}.\nTask output:\n${output}\n</task_notification>`;
-
-  it.each([
-    ["SUCCESS", "completed"],
-    ["FAILED", "failed"],
-    ["CANCELLED", "stopped"],
-  ])("maps %s into a task result", (nativeStatus, status) => {
-    expect(parseAntigravityTaskNotification(notification(nativeStatus), "session-1")).toEqual({
-      taskId: "session-1/task-113",
-      status,
-      summary: "Build finished.",
-    });
-  });
-
-  it("bounds task output while retaining the final lines", () => {
-    const task = parseAntigravityTaskNotification(
-      notification("SUCCESS", `${"x".repeat(32_000)}\nBuild finished.`),
-      "session-1",
-    );
-    expect(task?.summary?.length).toBeLessThan(8_100);
-    expect(task?.summary?.endsWith("Build finished.")).toBe(true);
-  });
-
-  it("trims whitespace from complete output and rejects incomplete whitespace-heavy messages", () => {
-    expect(
-      parseAntigravityTaskNotification(notification("SUCCESS", "Build finished.   \n"), "session-1")
-        ?.summary,
-    ).toBe("Build finished.");
-
-    const incomplete =
-      "<task_notification>Task session-1/task-113 completed with status: SUCCESS.\nTask output:\n" +
-      " ".repeat(8_192) +
-      "X";
-    expect(parseAntigravityTaskNotification(incomplete, "session-1")).toBeUndefined();
-  });
-
-  it("preserves ordinary, quoted, partial, unknown, and foreign-session messages", () => {
-    for (const text of [
-      "Build finished.",
-      `Here is the notification:\n${notification("SUCCESS")}`,
-      notification("SUCCESS").replace("</task_notification>", ""),
-      notification("PENDING"),
-      notification("SUCCESS", "Build finished.", "other-session"),
-    ]) {
-      expect(parseAntigravityTaskNotification(text, "session-1")).toBeUndefined();
-    }
-  });
-});
 
 describe("native Antigravity subagent tools", () => {
   it("recognizes only native invocation titles and excludes MCP tools", () => {

@@ -1107,7 +1107,7 @@ function ProviderInstanceEntry({
       <ZedDashboardSection
         connected={configuredDashboardSession(instance.config)}
         onConnect={async (dashboardSession) => {
-          await actions.enableInstance(instanceId, {
+          await actions.updateInstance(instanceId, instance, {
             ...instance,
             config: {
               ...(instance.config !== null && typeof instance.config === "object"

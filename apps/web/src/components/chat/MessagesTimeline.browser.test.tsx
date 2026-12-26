@@ -171,7 +171,7 @@ vi.mock(import("~/browser/previewRuntime"), async (original) => {
 vi.mock(import("~/state/session"), async (original) => {
   const { Option } = await import("effect");
   const { PrimaryConnectionTarget } = await import("@t3tools/client-runtime/connection");
-  const { EnvironmentId } = await import("@t3tools/contracts");
+  const { EnvironmentId } = await import("@t3tools/contracts/baseSchemas");
   const actual = await original();
   const target = new PrimaryConnectionTarget({
     environmentId: EnvironmentId.make("environment-local"),

@@ -673,7 +673,7 @@ export const layer = Layer.succeed(
     record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
     recordError: Effect.fn("AnalyticsService.recordError")(() => Effect.succeed(false)),
     setTier: Effect.fn("AnalyticsService.setTier")(() =>
-      Effect.fail(new TelemetryLockedError({ lockedBy: "managed_policy" })),
+      Effect.fail(new TelemetryLockedError({ lockedBy: "managed_policy", effectiveTier: "off" })),
     ),
     flush: Effect.void,
     recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),

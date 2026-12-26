@@ -271,7 +271,7 @@ const program = Effect.gen(function* () {
       })
       .pipe(Effect.as(_meta === undefined ? {} : { _meta }));
 
-  yield* agent.handleInitialize(() =>
+  yield* agent.handleInitialize((request) =>
     Effect.gen(function* () {
       if (Number.isFinite(initializeDelayMs) && initializeDelayMs > 0) {
         yield* Effect.sleep(`${initializeDelayMs} millis`);
@@ -519,7 +519,7 @@ const program = Effect.gen(function* () {
   );
 
   yield* agent.handleSetSessionConfigOption((request) =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
       if (request.configId === "mode" && typeof request.value === "string") {
         currentModeId = request.value;
       }
@@ -530,7 +530,10 @@ const program = Effect.gen(function* () {
         ) {
           return yield* AcpError.AcpRequestError.invalidParams(
             `Unknown mock model id: ${request.value}`,
-            { method: "session/set_config_option", params: request },
+            {
+              method: "session/set_config_option",
+              params: request,
+            },
           );
         }
         currentModelId = request.value;

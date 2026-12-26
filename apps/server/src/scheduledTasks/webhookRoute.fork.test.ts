@@ -8,12 +8,15 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Etag from "effect/http/Etag";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
-import { EnvironmentHttpApi, EnvironmentId, ScheduledTaskError } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+import { ScheduledTaskError } from "@t3tools/contracts/scheduledTask";
 import {
   ScheduledTaskService,
   type WebhookTriggerRequest,
@@ -87,7 +90,12 @@ const handlerFor = (
           Layer.provideMerge(Etag.layerWeak),
         ),
       ),
-      Layer.provide([NodeServices.layer, PlatformNodeCrypto.layerSignature]),
+      Layer.provide([
+        NodeServices.layer,
+        PlatformNodeCrypto.layer,
+        PlatformNodeCrypto.layerSignature,
+        FetchHttpClient.layer,
+      ]),
     ),
     { disableLogger: true },
   );

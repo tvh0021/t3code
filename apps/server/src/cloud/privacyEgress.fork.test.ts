@@ -1,10 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { ServerNpmReleaseError } from "@t3tools/contracts";
+import { ServerNpmReleaseError } from "@t3tools/contracts/server";
 import * as RelayTracing from "@t3tools/shared/relayTracing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { FetchHttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { FORK_UPDATES_REMOVED_MESSAGE, managedUpdateRefusal } from "../policy/managedUpdates.ts";
@@ -38,6 +38,7 @@ it.effect("relay tracing stays off with an endpoint configured and no policy", (
     Effect.provide(
       relayLayer(
         { serviceName: "t3code-server", runtime: "node", client: "environment-server" },
+        (set) => Effect.sync(() => set("full")),
         { tracesUrl: "https://traces.example.com", tracesDataset: "relay", tracesToken: "token" },
       ).pipe(Layer.provide(ManagedPolicy.layerTest()), Layer.provide(FetchHttpClient.layer)),
     ),

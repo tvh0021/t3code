@@ -4,6 +4,8 @@ import {
   createOverrideRateTable,
   lookupRate,
   parseRateTable,
+  cacheSavingsUsd,
+  priceUsage,
   priceUsageWithCacheSavings,
   sameRateTable,
 } from "./usagePricing.ts";

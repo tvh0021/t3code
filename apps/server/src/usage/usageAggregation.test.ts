@@ -163,7 +163,7 @@ describe("UsageAggregator", () => {
   it("still sums records that carry no dedupe key", () => {
     const result = aggregate([record(), record()]);
 
-    expect(result.duplicatesDropped).toBe(0);
+    expect(result.buckets[0]?.records).toBe(2);
     expect(result.buckets[0]?.totals.outputTokens).toBe(100);
   });
   it("buckets by the day in the requested time zone", () => {

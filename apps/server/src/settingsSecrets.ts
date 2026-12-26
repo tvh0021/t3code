@@ -1,4 +1,5 @@
 import { EasDeviceHostConfig, SimlockDeviceHostConfig } from "@t3tools/contracts/device";
+import { ZedSettings } from "@t3tools/contracts/forkProviderSettings";
 import type {
   ProviderInstanceConfig,
   ProviderInstanceId,
@@ -10,7 +11,6 @@ import {
   CodexSettings,
   TextGeneratorConfig,
   UsageLimitSourceConfig,
-  ZedSettings,
   secretSettingsFields,
   type ServerSettings,
 } from "@t3tools/contracts/settings";

@@ -437,8 +437,7 @@ describe("parseCodexLine", () => {
       rates: OFFICIAL_MODEL_RATES,
     });
     for (const rec of reconciled!.records) aggregator.add(rec, "/codex/sessions");
-    const { buckets, duplicatesDropped } = aggregator.finish();
-    expect(duplicatesDropped).toBe(0);
+    const { buckets } = aggregator.finish();
     expect(buckets.reduce((sum, bucket) => sum + bucket.records, 0)).toBe(2);
     expect(buckets.reduce((sum, bucket) => sum + totalTokens(bucket.totals), 0)).toBe(330);
     const creditBucket = buckets.find((bucket) => (bucket.credits ?? 0) > 0);
