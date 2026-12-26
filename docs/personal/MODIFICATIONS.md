@@ -387,6 +387,9 @@ inherited value stays.
 - 0.16.0: upstream replaced the managed 1.4.5 bundle pin with the managed
   `agy` CLI at 1.5.1 or newer in `antigravityCliRelease.ts`, so the fork
   dropped `antigravityRelease.test.ts`.
+- 2026-12-26 sync (provisional): dropped `extractBackgroundTaskId`,
+  `extractBackgroundToolMutation`, and `parseAntigravityTaskNotification` after
+  upstream #62970 removed those hooks from `AcpAdapterFlavor` as dead code.
 - 0.15.0: the canonical profile path under `providers/antigravity/<sha256>`
   repeated in every skill and artifact path the runtime puts in prompts.
   `prepareAntigravityProfile` links a short `ag/<12-hex>` alias to it and falls
@@ -443,6 +446,10 @@ shows Zed's reason, and running out of credits shows as a usage limit.
 
 **Decisions.**
 
+- 2026-12-26 sync (provisional): switched `ZedAdapterV2` from deleted
+  `supportsCompaction: true` to `compactViaAdvertisedCommand: true`, and
+  re-mounted `ZedDashboardSection` in `ProviderSettingsPanel`'s redesigned
+  `account` slot.
 - 0.19.1: upstream's gt-i18n dropped `mFallback`, and `mSource` needs GT
   initialized. The Zed badge therefore threw whenever code imported
   `@t3tools/client-runtime/platform` before GT started, which broke the
@@ -611,6 +618,12 @@ back on. LAN, Tailscale, and linked environments over those routes still work.
 
 **Decisions.**
 
+- 2026-12-26 sync: `AnalyticsService.layer` now implements `status` (locked
+  `"off"` via `managed_policy`), empty `statusChanges`, no-op `recordError` and
+  `watchOwners`, and `setTier` failing with `TelemetryLockedError` so
+  `HealthTelemetry.layer` and startup build cleanly. `agentFeedback.mode`
+  provisionally stays `"off"` by default in `packages/contracts/src/settings.ts`
+  while the privacy stub blocks sending.
 - 0.17.0: each seam is a fork helper or layer swap that wraps upstream
   code, not a deletion. Weekly merges keep applying upstream changes to the
   wrapped code, so conflicts stay small.
@@ -629,6 +642,10 @@ back on. LAN, Tailscale, and linked environments over those routes still work.
 
 **Decisions.**
 
+- 2026-12-26 sync: `usageScanCache.ts` adopted v23 with `piCacheWrite1h` legacy
+  invalidation and `sessionId` passed to `decodeRecords` for both `records` and
+  `tailRecords`; `packages/provider-copilot/src/server/adapter.ts` passes
+  `{ subagent: mcp?.subagent === true }` to `t3OrchestrationSystemPrompt`.
 - 0.16.3: `AgentSessionScanner`
   adopted upstream's startup-only symlink resolution, replacing the fork's
   per-operation managed-root resolution from 0.8.0.
