@@ -34,7 +34,7 @@ Done when: the held reply and the next reply render as separate messages, or the
 Open since 2026-12-26.
 Problem: `apps/server/src/usage/usagePricing.ts` has no verified official rate entries for Claude Opus 5.6 or Sonnet 5.6 (only `gpt-5.6-*` and Claude 5.5 entries exist).
 Cause: Not yet added from verified provider pricing during the 2026-12-26 upstream sync; usage falls back to LiteLLM rates when present.
-Done when: Verified official API rates for Claude Opus 5.6 and Sonnet 5.6 are added to `OFFICIAL_RATES` with unit tests in `usagePricing.test.ts`.
+Done when: Verified official API rates for Claude Opus 5.6 and Sonnet 5.6 are added to `OFFICIAL_MODEL_RATES` with unit tests in `usagePricing.test.ts`.
 
 ## Known limitations
 

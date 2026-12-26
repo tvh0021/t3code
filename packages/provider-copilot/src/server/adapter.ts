@@ -21,7 +21,10 @@ import {
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
-import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
+import {
+  isDelegatedSubagentTurn,
+  t3OrchestrationSystemPrompt,
+} from "@t3tools/provider-core/server/orchestrationInstructions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
@@ -2242,6 +2245,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
         state: ThreadState,
         selection: ModelSelection,
         policy: ProviderAdapter.ProviderAdapterRuntimePolicy,
+        subagent?: boolean,
       ) {
         state.policy = policy;
         const threadCwd = policy.cwd ?? cwd;
@@ -2266,7 +2270,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
               mcp !== undefined,
               mcp?.capabilities?.has("device") === true,
               mcp?.capabilities?.has("preview") === true,
-              { subagent: mcp?.subagent === true },
+              { subagent: subagent ?? mcp?.subagent === true },
             ),
             mcp === undefined ? undefined : BACKGROUND_WAIT_INSTRUCTIONS,
             buildRuntimeInstructions({
@@ -2588,7 +2592,12 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
             { reason: "previous_turn_active" },
           );
         }
-        const session = yield* load(state, turnInput.modelSelection, turnInput.runtimePolicy);
+        const session = yield* load(
+          state,
+          turnInput.modelSelection,
+          turnInput.runtimePolicy,
+          isDelegatedSubagentTurn(turnInput),
+        );
         const { message } = turnInput;
         const instructions = turnInput.resume === true ? undefined : compactInstructions(message);
         const compacting = compactOnly || instructions !== undefined;

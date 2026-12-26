@@ -1,9 +1,18 @@
 import { CopilotClient } from "@microsoft/copilot-sdk";
 import { assert, describe, it, vi } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import {
+  EnvironmentId,
+  MessageId,
+  NodeId,
+  RunAttemptId,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { ProviderContinuationRequests } from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
@@ -876,6 +885,78 @@ describe("CopilotAdapter", () => {
           assert.include(sent[1]?.prompt, "REVIEW INSTRUCTIONS");
           assert.equal(sent[1]?.displayPrompt, "Please $review this");
           assert.equal(sent[2]?.prompt, "Pay $unknown nothing");
+        }),
+      ),
+    );
+
+    it.effect("switches delegated thread instructions back to top-level on human follow-up", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+          const { copilot, harness, thread } = yield* open({});
+          yield* mcpSessions.set({
+            environmentId: EnvironmentId.make("env-test"),
+            threadId: thread.threadId,
+            providerSessionId: harness.session.providerSession.id,
+            providerInstanceId: MODEL.instanceId,
+            endpoint: "http://127.0.0.1:43123/mcp",
+            authorizationHeader: "Bearer test-token",
+            browserToolsAvailable: false,
+            subagent: true,
+          });
+          const delegatedAppThread = {
+            ...thread.appThread,
+            lineage: { ...thread.appThread.lineage, relationshipToParent: "subagent" as const },
+          };
+          const seenTurns = new Set<string>();
+          const runTurn = (ordinal: number, createdBy: "agent" | "user", text: string) =>
+            Effect.gen(function* () {
+              const runId = RunId.make(`run:delegated:${ordinal}`);
+              const attemptId = RunAttemptId.make(`attempt:delegated:${ordinal}`);
+              yield* harness.session.startTurn({
+                appThread: delegatedAppThread,
+                threadId: thread.threadId,
+                runId,
+                runOrdinal: ordinal,
+                providerTurnOrdinal: ordinal,
+                attemptId,
+                rootNodeId: NodeId.make(`node:delegated:${ordinal}`),
+                providerThread: thread.currentProviderThread(),
+                message: {
+                  messageId: MessageId.make(`message:delegated:${ordinal}`),
+                  text,
+                  attachments: [],
+                  createdBy,
+                  creationSource: createdBy === "user" ? "web" : "mcp",
+                },
+                modelSelection: harness.defaultModelSelection,
+                runtimePolicy: harness.defaultRuntimePolicy,
+              });
+              const terminal = yield* harness.awaitEventOf(
+                "turn.terminal",
+                (event) => !seenTurns.has(event.providerTurnId),
+              );
+              seenTurns.add(terminal.providerTurnId);
+            });
+
+          const childPrompt = t3OrchestrationSystemPrompt(true, false, false, { subagent: true });
+          const topLevelPrompt = t3OrchestrationSystemPrompt(true, false, false, {
+            subagent: false,
+          });
+          if (childPrompt === undefined || topLevelPrompt === undefined) {
+            throw new Error("Expected orchestration prompts to be defined");
+          }
+
+          yield* runTurn(1, "agent", "Delegated child task");
+          assert.equal(copilot.sessions.length, 1);
+          assert.include(copilot.sessions[0]?.options.systemMessage?.content ?? "", childPrompt);
+
+          yield* runTurn(2, "user", "Human follow-up");
+          assert.equal(copilot.sessions.length, 2);
+          const followUpSystem = copilot.sessions[1]?.options.systemMessage?.content ?? "";
+          assert.include(followUpSystem, topLevelPrompt);
+          assert.notInclude(followUpSystem, childPrompt);
+          assert.isDefined(copilot.sessions[1]?.options.mcp?.servers?.["t3-code"]);
         }),
       ),
     );

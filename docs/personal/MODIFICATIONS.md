@@ -58,7 +58,7 @@ model/limits probes, billing ledger scanner, turn usage writer, mobile usage
 compatibility filter, PDF text-extraction worker changes (`DocumentText.ts`,
 `documentTextWorker.ts`, server `pdfjs-dist`), and all UI/i18n wiring were removed
 in 0.19.0 after the developer canceled the ChatLLM subscription.
-`usageScanCache.ts` (now v21) keeps the fork's slot layout (slots 12..16 for
+`usageScanCache.ts` (now v23) keeps the fork's slot layout (slots 12..16 for
 Codex credits and snapshot timestamps, slot 17 for `modelCalls`) so existing
 caches decode cleanly and drop old `abacus` entries individually.
 
